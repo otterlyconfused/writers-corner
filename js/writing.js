@@ -3,7 +3,7 @@
 //   anywhere: a tap on any empty spot starts a paragraph there
 // Only plain text fields are used, and their words are never changed while someone types, so the keyboard's
 // microphone, autocorrect and undo all work.
-import { load, flush, save, writings } from './db.js';
+import { save, writings } from './db.js';
 import { dropDown, el } from './dom.js';
 import { dayOf, localTime } from './time.js';
 
@@ -12,18 +12,30 @@ const RIGHT = 8; // words can go nearly to the right edge of the screen
 const NARROWEST = 48; // room for a short word, when a paragraph is started right at the edge
 const GAP = 8; // between paragraphs that would touch
 const MODES = { paragraphs: 'Paragraphs', anywhere: 'Type Anywhere' };
-const DATED = ['journaling', 'rant-space']; // the places where each page shows the day it was started
 const growsByItself = CSS.supports('field-sizing', 'content');
 
 const join = (spots) => spots.map(({ text }) => text).join('\n\n');
 
-export function writingSpace(place, page) {
+// page: what scrolls. isDated: show the day it was started, under the title.
+export function writingSpace(page, isDated) {
+  const title = el('input', {
+    'aria-label': 'Title', placeholder: 'Title', autocapitalize: 'words', enterkeyhint: 'next',
+    class: 'mt-2.5 mb-5 block w-full shrink-0 bg-transparent text-[1.5em] leading-tight outline-none placeholder:text-muted',
+    on: {
+      input: () => {
+        writing.title = title.value;
+        keepRecord();
+      },
+      keydown: (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (writing.mode === 'paragraphs') focus();
+        else title.blur();
+      },
+    },
+  });
+  const date = el('p', { class: 'mb-4 text-muted' });
   const space = el('div', { class: 'space' });
-  const problem = el('p', { role: 'alert', class: 'mb-4', hidden: '' });
-  const isDated = DATED.includes(place);
-  const date = el('p', { class: 'mb-4 text-muted', hidden: '' });
-  const pagesList = el('div', { class: 'pb-4' });
-  const pagesMenu = dropDown('Pages', pagesList);
   const modeButtons = Object.entries(MODES).map(([mode, name]) => el('button', {
     type: 'button', class: 'glass', on: { click: () => setMode(mode) },
   }, name));
@@ -64,16 +76,15 @@ export function writingSpace(place, page) {
     } else {
       writing.text = space.querySelector('textarea').value;
     }
-    const isNew = !writings.has(writing.id);
-    if (isNew && !writing.text.trim()) return;
-    if (isNew) writing.created = localTime(); // the day of the first words, even if the page was opened the day before
-    save(writing);
-    showDate();
+    keepRecord();
   }
 
-  function showDate() {
-    date.hidden = !isDated;
-    if (isDated) date.textContent = dayOf(writing.created);
+  function keepRecord() {
+    const isNew = !writings.has(writing.id);
+    if (isNew && !writing.text.trim() && !writing.title.trim()) return;
+    if (isNew) writing.created = localTime(); // the day of the first words, even if the page was opened the day before
+    save(writing);
+    date.textContent = dayOf(writing.created);
   }
 
   function textBox(label, words) {
@@ -110,7 +121,6 @@ export function writingSpace(place, page) {
   }
 
   function draw() {
-    showDate();
     space.replaceChildren();
     space.style.minHeight = '';
     space.dataset.mode = writing.mode;
@@ -156,50 +166,31 @@ export function writingSpace(place, page) {
     box.focus({ preventScroll: true });
   });
 
-  const here = () => [...writings.values()].filter((record) => record.place === place).sort((a, b) => b.changed - a.changed);
-
-  // Only shown when there is more than one, which so far only happens after restoring a backup.
-  function listPages() {
-    const all = here().filter((record) => record.text.trim());
-    pagesMenu.open(false);
-    pagesMenu.nodes[0].hidden = all.length < 2;
-    pagesList.replaceChildren(...all.map((record) => el('button', {
-      type: 'button', class: 'menu-item',
-      on: {
-        click: () => {
-          writing = record;
-          pagesMenu.open(false);
-          draw();
-        },
-      },
-    }, el('span', { class: 'truncate' }, `${isDated ? `${dayOf(record.created)}: ` : ''}${record.text.trim().split('\n')[0]}`))));
-  }
-
-  function say(words) {
-    problem.textContent = words;
-    problem.hidden = !words;
-  }
-
   // Call when the page is on the screen, because paragraphs have to be measured.
-  async function show() {
+  function open(record) {
+    writing = record;
+    writing.title ??= '';
+    title.value = writing.title;
+    date.textContent = dayOf(writing.created);
+    show(true);
+    draw();
+  }
+
+  function show(isShown) {
+    title.hidden = !isShown;
+    date.hidden = !isShown || !isDated;
+    space.hidden = !isShown;
+  }
+
+  function close() {
+    show(false);
     writing = undefined;
     space.replaceChildren();
     delete space.dataset.mode;
-    date.hidden = true;
-    pagesMenu.nodes[0].hidden = true;
-    pagesMenu.open(false);
-    try {
-      await load();
-    } catch (error) {
-      console.error(error);
-      say('Your writing could not be opened. Close the app fully and open it again.');
-      return;
-    }
-    say('');
-    if (page.hidden || writing) return;
-    writing = here()[0] ?? { id: crypto.randomUUID(), place, created: localTime(), changed: 0, mode: 'paragraphs', text: '', spots: [] };
-    listPages();
-    draw();
+  }
+
+  function focus() {
+    if (writing.mode === 'paragraphs') space.querySelector('textarea').focus({ preventScroll: true });
   }
 
   // Call when the look changes: another font or size makes the writing taller or shorter.
@@ -210,9 +201,5 @@ export function writingSpace(place, page) {
   }
   document.fonts.addEventListener('loadingdone', refit);
 
-  addEventListener('saving', ({ detail: isSaved }) => {
-    say(isSaved ? '' : 'This isn’t being saved. Copy your words somewhere safe before you close the app.');
-  });
-
-  return { nodes: [...pagesMenu.nodes, date, problem, space], typing, show, refit, hide: flush };
+  return { title, nodes: [date, space], typing, open, close, focus, refit };
 }

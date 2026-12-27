@@ -1,8 +1,7 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
-import { el } from './dom.js';
+import { writingPlace } from './place.js';
 import { settingsList, wear } from './settings.js';
-import { writingSpace } from './writing.js';
 
 // The writing pages. Each has its own look, changed with its Page Settings button.
 const PLACES = {
@@ -24,39 +23,21 @@ add('home', page('home'), 'app', () => {});
 add('settings', page('settings'), 'app', list.show);
 
 for (const [name, title] of Object.entries(PLACES)) {
-  const main = el('main', { 'data-page': name, class: 'page flex flex-col', hidden: '' });
-  const writing = writingSpace(name, main);
-  const { element, show } = settingsList(name, { before: [writing.typing], changed: writing.refit });
-  element.id = `${name}-settings`;
-  const button = el('button', { type: 'button', class: 'glass', 'aria-controls': element.id }, 'Page Settings');
-  const open = (isOpen) => {
-    if (isOpen) show();
-    element.hidden = !isOpen;
-    button.setAttribute('aria-expanded', String(isOpen));
-  };
-  button.addEventListener('click', () => open(element.hidden));
-  main.append(
-    el('div', { class: 'flex items-center justify-between' }, page('settings').querySelector('a').cloneNode(true), button),
-    el('h1', { class: 'mt-2.5 mb-5 text-[1.5em] leading-tight' }, title),
-    element,
-    ...writing.nodes,
-  );
+  const { main, show, hide } = writingPlace(name, title);
   document.body.append(main);
-  add(name, main, name, () => {
-    open(false);
-    writing.show();
-  }, writing.hide);
+  add(name, main, name, show, hide);
 }
 
 let current;
 
 function show() {
+  const [name, id] = location.hash.slice(1).split('/'); // id: a page inside a writing place
   current?.hide();
-  current = pages[location.hash.slice(1)] ?? pages.home;
+  current = pages[name] ?? pages.home;
   wear(current.place);
   for (const { main } of Object.values(pages)) main.hidden = main !== current.main;
-  current.show();
   current.main.scrollTop = 0;
+  current.show(id);
 }
 
 // iPhones slide the whole screen up when the keyboard opens, and the background with it. Fitting the page into the

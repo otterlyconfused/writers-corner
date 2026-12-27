@@ -16,7 +16,7 @@
     // The chosen look (js/settings.js), before anything is drawn, so the app never flashes in another color.
     try {
       const looks = JSON.parse(localStorage.getItem('looks')) ?? {};
-      document.documentElement.style.cssText = looks[location.hash.slice(1)] ?? looks.app ?? '';
+      document.documentElement.style.cssText = looks[location.hash.slice(1).split('/')[0]] ?? looks.app ?? '';
     } catch {}
   </script>
   <script type="module" src="js/app.js"></script>

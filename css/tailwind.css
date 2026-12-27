@@ -176,6 +176,19 @@
   }
 }
 
+/* A folder: its name, and how many pages are in it, between two thin lines. Folders next to each other share a line, so the line is a solid color. */
+@utility folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: -1px;
+  border-block: 1px solid color-mix(in srgb, var(--color-ink) 25%, var(--color-surface));
+  text-align: left;
+}
+
 /* A name with a little arrow that flips when it is open. */
 @utility drop-down {
   display: flex;

@@ -1,18 +1,29 @@
 // Everything that has been written. It exists only on this phone, so nothing here may ever lose words.
 //
-// IndexedDB "writers-corner", version 1, store "writings", one record for each piece of writing:
+// IndexedDB "writers-corner", version 2. Version 1 had no folders, and its pages are at the top of their place.
+//
+// Store "writings", one record for each page:
 //   id       permanent and unique
 //   place    the page it belongs to: journaling, rant-space, writing-projects or writing-notes
+//   folder   the id of the folder it is in. Null or missing: at the top of its place.
 //   created  local date and time with the offset, such as 2026-01-31T21:05:00-05:00, so travel never moves it to another day
 //   changed  when it last changed, in milliseconds
 //   mode     how it is typed: "paragraphs" or "anywhere"
+//   title    what the writer called it. Empty or missing: it is called by its first words.
 //   text     all the words, in order. This is always complete.
 //   spots    [{ x, y, text }], where paragraphs were put on the page. Only used while they still match the text.
+//
+// Store "folders", one record for each folder: id, place, folder (the one it is inside), created and changed as above, and
+//   name     what it is called
 //
 // localStorage "drafts": records not yet saved when the app was left. They are saved the next time it opens.
 // A change to this format needs a new version and a migration that keeps everything, and old backups must still restore.
 
-export const writings = new Map(); // every record, by id
+export const writings = new Map(); // every page, by id
+export const folders = new Map(); // every folder, by id
+
+const STORES = { writings, folders };
+const storeOf = (record) => ('text' in record ? 'writings' : 'folders');
 
 const SAVE_AFTER_MS = 300;
 const TRY_AGAIN_MS = 3000;
@@ -24,8 +35,11 @@ let isPersistent = false;
 
 function open() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('writers-corner', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('writings', { keyPath: 'id' });
+    const request = indexedDB.open('writers-corner', 2);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) request.result.createObjectStore('writings', { keyPath: 'id' });
+      if (oldVersion < 2) request.result.createObjectStore('folders', { keyPath: 'id' });
+    };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       database = request.result;
@@ -45,8 +59,8 @@ function open() {
 async function put(records) {
   const db = database ?? await open();
   await new Promise((resolve, reject) => {
-    const transaction = db.transaction('writings', 'readwrite', { durability: 'strict' });
-    for (const record of records) transaction.objectStore('writings').put(record);
+    const transaction = db.transaction(Object.keys(STORES), 'readwrite', { durability: 'strict' });
+    for (const record of records) transaction.objectStore(storeOf(record)).put(record);
     transaction.oncomplete = resolve;
     transaction.onabort = () => reject(transaction.error);
   });
@@ -73,15 +87,19 @@ function keepDrafts() {
 export function load() {
   loading ??= (async () => {
     const db = await open();
-    const records = await new Promise((resolve, reject) => {
-      const request = db.transaction('writings').objectStore('writings').getAll();
-      request.onsuccess = () => resolve(request.result);
+    const transaction = db.transaction(Object.keys(STORES));
+    await Promise.all(Object.entries(STORES).map(([name, records]) => new Promise((resolve, reject) => {
+      const request = transaction.objectStore(name).getAll();
+      request.onsuccess = () => {
+        for (const record of request.result) records.set(record.id, record);
+        resolve();
+      };
       request.onerror = () => reject(request.error);
-    });
-    for (const record of records) writings.set(record.id, record);
+    })));
     for (const draft of readDrafts()) {
-      if (draft.changed > (writings.get(draft.id)?.changed ?? 0)) {
-        writings.set(draft.id, draft);
+      const records = STORES[storeOf(draft)];
+      if (draft.changed > (records.get(draft.id)?.changed ?? 0)) {
+        records.set(draft.id, draft);
         waiting.set(draft.id, draft);
       }
     }
@@ -118,7 +136,7 @@ export async function flush() {
 
 export function save(record) {
   record.changed = Math.max(Date.now(), record.changed + 1);
-  writings.set(record.id, record);
+  STORES[storeOf(record)].set(record.id, record);
   waiting.set(record.id, record);
   timer ??= setTimeout(flush, SAVE_AFTER_MS);
   if (!isPersistent) {
@@ -130,7 +148,7 @@ export function save(record) {
 // Adds records from a backup, all at once or not at all. Nothing already here is replaced or removed.
 export async function add(records) {
   await put(records);
-  for (const record of records) writings.set(record.id, record);
+  for (const record of records) STORES[storeOf(record)].set(record.id, record);
 }
 
 // The app can be closed at any moment after it is left. localStorage is written at once, so it is always in time.

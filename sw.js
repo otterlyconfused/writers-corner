@@ -17,6 +17,7 @@ const APP_FILES = [
   'js/db.js',
   'js/dom.js',
   'js/pages.js',
+  'js/place.js',
   'js/settings.js',
   'js/time.js',
   'js/writing.js',
