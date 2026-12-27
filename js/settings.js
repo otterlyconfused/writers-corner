@@ -18,7 +18,7 @@ const DEFAULTS = {
 const BACKGROUNDS = {
   Beige: { color: '#f0e9dc', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
   Blue: { color: '#12375f', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
-  'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#0a1a44', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
+  'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#17293f', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
   'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
   'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32 },
   Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34 },
