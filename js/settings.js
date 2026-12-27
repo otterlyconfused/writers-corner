@@ -230,10 +230,19 @@ function store() {
   }
 }
 
+// The icon has the background of the app. iPhones take it when the app is added to the Home Screen, and never change it after.
+function showIcon() {
+  const file = `icons/${app.background.toLowerCase().replaceAll(' ', '-')}.png`;
+  for (const link of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+    if (link.getAttribute('href') !== file) link.setAttribute('href', file);
+  }
+}
+
 // Puts on the look of a page. Home and Settings have the look of the app.
 export function wear(place) {
   document.documentElement.style.cssText = styleFor(place);
   document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(place).background].color;
+  showIcon();
 }
 
 // For backups. A look already chosen on this phone is never replaced.
