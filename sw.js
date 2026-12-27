@@ -8,6 +8,7 @@ const APP_FILES = [
   './',
   'manifest.webmanifest',
   'css/styles.css',
+  'images/linen.webp',
   'js/app.js',
   'js/menu.js',
 ];

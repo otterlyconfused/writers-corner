@@ -44,6 +44,7 @@ Plain HTML and JavaScript modules, styled with Tailwind CSS v4. There is no pack
 - `css/tailwind.css`: Tailwind source and custom utilities. Edit this one.
 - `css/styles.css`: generated. Never edit it by hand.
 - `scripts/build-css.sh`: builds the CSS. It downloads Tailwind into the gitignored `.tools/` folder the first time.
+- `images/linen.webp`: the background, drawn thread by thread by `scripts/make-linen.py` (needs Python with numpy and Pillow, only to redraw it). It repeats, so its edges must match.
 - `sw.js`: offline support. Add every new app file to `APP_FILES`, or it may be missing offline.
 - `manifest.webmanifest`: Home Screen name. There is no icon yet; add `icons/` and list them here and in `index.html` when it is chosen.
 
@@ -79,7 +80,7 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 ## Design basics
 
-The background is a very faded linen beige with a soft woven texture, which stays still while the page scrolls (`bg-surface` with `linen-behind`). The rest of the look is not designed yet: the black text, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
+The background is a very faded linen beige that looks like real woven cloth, which stays still while the page scrolls (`bg-surface` with `linen-behind`). The rest of the look is not designed yet: the black text, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
 
 These are only what any iPhone app needs:
 
