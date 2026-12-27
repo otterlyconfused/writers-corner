@@ -232,8 +232,9 @@ function store() {
 
 // The icon has the background of the app. iPhones take it when the app is added to the Home Screen, and never change it after.
 function showIcon() {
-  const file = `icons/${app.background.toLowerCase().replaceAll(' ', '-')}.png`;
-  for (const link of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+  const name = `icons/${app.background.toLowerCase().replaceAll(' ', '-')}`;
+  for (const link of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')) {
+    const file = `${name}.${link.rel === 'manifest' ? 'webmanifest' : 'png'}`;
     if (link.getAttribute('href') !== file) link.setAttribute('href', file);
   }
 }

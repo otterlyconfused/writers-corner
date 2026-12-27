@@ -67,7 +67,7 @@
     --shine: 0.26; /* how bright the glass is, and its edge */
     --edge: 0.42;
     background: var(--color-surface);
-    transition: background-color 0.28s;
+    transition: background-color 0.5s;
   }
 
   body {
@@ -95,7 +95,7 @@
     z-index: -1;
     pointer-events: none;
     background-size: 400px 400px;
-    transition: opacity 0.28s;
+    transition: opacity 0.5s;
   }
 
   body::before {
@@ -402,7 +402,7 @@
   text-align: left;
 
   & > svg {
-    transition: rotate 0.24s;
+    transition: rotate 0.32s;
   }
 
   &[aria-expanded="true"] > svg {
@@ -596,7 +596,7 @@
   }
 }
 
-/* Small, quiet movements. The others are in js/motion.js. */
+/* Movements. The others are in js/motion.js. */
 @keyframes appear {
   from {
     opacity: 0;
@@ -605,13 +605,52 @@
 }
 
 .pop-up[open] {
-  --drop: 0 -10px;
+  --drop: 0 -36px;
 
-  animation: appear 0.24s cubic-bezier(0.25, 0.7, 0.25, 1);
+  animation: appear 0.42s cubic-bezier(0.22, 0.8, 0.24, 1);
 
   &::backdrop {
-    animation: appear 0.24s;
+    animation: appear 0.42s;
   }
+}
+
+.gate[open] > :not(.top-strip) {
+  --drop: 0 22px;
+
+  animation: appear 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+.gate[open] > .glass {
+  animation-delay: 0.12s;
+}
+
+/* The picture of a page that slides out. */
+.leaving {
+  position: fixed;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+/* Things give a little when they are pressed. */
+.glass,
+.dot,
+.drop-down,
+.folder,
+.menu-item {
+  transition: scale 0.25s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.glass:active,
+.dot:active {
+  scale: 0.92;
+}
+
+.drop-down:active,
+.folder:active,
+.menu-item:active {
+  scale: 0.98;
 }
 
 @media (prefers-reduced-motion: reduce) {

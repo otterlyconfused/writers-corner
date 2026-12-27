@@ -49,7 +49,7 @@ Plain HTML and JavaScript modules, styled with Tailwind CSS v4. There is no pack
 - `vendor/`: the fonts, each with its license. Optima comes with the iPhone. `css/fonts.css` lists all but the first two, and `FONT_CATEGORIES` in `js/settings.js` puts them in categories: Serif, Sans Serif, Handwriting, Cursive, Calligraphy and Typewriter.
 - `sw.js`: offline support. Add every new app file to `APP_FILES`, and fonts to `FONT_FILES`, or it may be missing offline.
 - `manifest.webmanifest`: Home Screen name.
-- `icons/`: the icon on every background color, made by `scripts/make-icons.py` from the drawing, `icons/icon.svg`. Run it after changing the drawing or a background. `js/settings.js` points `index.html` to the right one. They are left out of the manifest, which can't follow a choice, and of `sw.js`, because they are only needed when the app is added.
+- `icons/`: the icon on every background color, made by `scripts/make-icons.py` from the drawing, `icons/icon.svg`. Run it after changing the drawing, a background or the manifest. Each has its own manifest next to it, because iPhones may take the icon from either. They are left out of `sw.js`, because they are only needed when the app is added. The script in `index.html` and `js/settings.js` point to the right ones.
 
 Rules:
 
@@ -89,7 +89,7 @@ Chosen so far:
 
 - Minimal, everywhere: short, quiet lists and few words. Drop-downs have a little arrow right next to the name, start closed, and any number can be open at once.
 - The background never moves. On every page, only the text scrolls, over it, and stays sharp to the top, with no fade or blur. iPhones add a blur of their own unless `.top-strip` (`css/tailwind.css`) is there, also on the lock screen, so never remove, hide or thin it. The space behind the clock takes the strip's solid color; a texture there isn't possible.
-- Movements are small, smooth and quick (`js/motion.js`): a page fades in with a little slide, from the right going forward and from the left going back, and drop-downs and folders slide open and shut. They are left out when Reduce Motion is on, and nothing may ever wait for one.
+- Movements are soft and smooth, but easy to see (`js/motion.js`): the old page slides out as the new one slides in, from the right going forward and from the left going back, and what is on it floats up one row after the other. Drop-downs and folders slide open and shut, and buttons give a little when pressed. They are left out when Reduce Motion is on, and nothing may ever wait for one.
 - Every page has its own Page Settings button, including any page added later. The one exception is the grid, which follows the look of Writing Notes.
 - Each line in a list of settings is only a name and its arrow, not the current choice.
 - Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. Folders have a thin line over and under the name, except in Writing Notes. The tiles of its grid are soft glass, and a folder's tile has a line across the top with its title in it, in a color made from the background (`bandFor` in `js/settings.js`): brown on Beige, deeper on most others, lighter on the very dark ones, or a shade picked by hand (`band` in `BACKGROUNDS`). The password pop-up on the lock screen is a plain rounded card in the background's color. The one other exception is choices and buttons: each is a tiny, see-through bubble that looks like clear glass, very soft and low in contrast. The color choices are not glass, only plain, flat dots.

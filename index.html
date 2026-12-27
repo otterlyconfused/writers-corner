@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- A lock: the browser refuses to load from or send to anywhere but the app's own address. If the script below changes, its sha256 must too. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IXzdRAhjaTsABLT8EWNBMqa0pqK6gmwzRG/6fgZHXnw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-citRAbdUi848QTqfYnKNVH9z2rvYbpunX5lPynakXeU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Writer’s Corner</title>
   <meta name="description" content="A private, offline place to write.">
@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <!-- No apple-mobile-web-app-status-bar-style here: black-translucent makes iPhones blur the top of the page for good. -->
   <meta name="apple-mobile-web-app-title" content="Writer’s Corner">
-  <!-- js/settings.js changes both to the chosen background. -->
+  <!-- The script below and js/settings.js change these three to the chosen background. -->
   <link rel="icon" href="icons/beige.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/beige.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -22,6 +22,12 @@
     // The chosen look (js/settings.js) and the lock (js/lock.js), before anything is drawn, so nothing flashes.
     try {
       if (localStorage.getItem('lock')) document.documentElement.classList.add('locked');
+      const { background } = JSON.parse(localStorage.getItem('settings')).app;
+      for (const link of document.querySelectorAll('[href*="beige.png"], [rel="manifest"]')) {
+        link.href = `icons/${background.toLowerCase().replaceAll(' ', '-')}.${link.rel === 'manifest' ? 'webmanifest' : 'png'}`;
+      }
+    } catch {}
+    try {
       const looks = JSON.parse(localStorage.getItem('looks')) ?? {};
       document.documentElement.style.cssText = looks[location.hash.slice(1).split('/')[0]] ?? looks.app ?? '';
     } catch {}

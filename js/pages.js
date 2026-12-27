@@ -1,7 +1,7 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
 import { protect, startLock } from './lock.js';
-import { arrive } from './motion.js';
+import { rise, travel } from './motion.js';
 import { writingPlace } from './place.js';
 import { settingsList, wear } from './settings.js';
 
@@ -59,7 +59,7 @@ function sideOf(hash) {
   if (visited.includes(hash)) visited.length = visited.lastIndexOf(hash) + 1;
   else if (isBack) visited.splice(0, visited.length, hash);
   else visited.push(hash);
-  return isBack ? -20 : 20;
+  return isBack ? -1 : 1;
 }
 
 let isMoved = false; // swiping back already moves the page
@@ -68,12 +68,19 @@ addEventListener('popstate', (event) => {
 });
 addEventListener('hashchange', () => {
   const side = sideOf(location.hash || '#home');
-  show();
-  if (!isMoved) arrive(current.main, side);
+  if (isMoved) show();
+  else {
+    travel(current.main, side, () => {
+      show();
+      return current.main;
+    });
+  }
   isMoved = false;
 });
 show();
 startLock(() => {
   wear(current.place);
-  arrive(current.main);
+  rise(current.main);
 });
+rise(current.main);
+document.addEventListener('touchstart', () => {}, { passive: true }); // or iPhones don't show that something is pressed

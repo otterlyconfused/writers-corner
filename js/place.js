@@ -6,7 +6,7 @@ import { flush, folders, load, remove, save, writings } from './db.js';
 import { el } from './dom.js';
 import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
-import { arrive, reveal } from './motion.js';
+import { reveal, travel } from './motion.js';
 import { settingsList } from './settings.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
@@ -446,9 +446,11 @@ export function writingPlace(place, title) {
     };
     scrolls.set(lastList, main.scrollTop);
     history.pushState(null, '', `#${place}/${record.id}`);
-    showPage(record);
+    travel(main, 1, () => {
+      showPage(record);
+      return main;
+    });
     writing.focus(); // at once, or the iPhone keyboard doesn't open
-    arrive(main, 20);
   }
 
   function showPage(record) {

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Draws the app's icon on every background color, as icons/NAME.png.
+"""Draws the app's icon on every background color, as icons/NAME.png, each with a manifest that names it.
 
 The book is icons/icon.svg. The colors, and how strong the linen threads are on each, are read from js/settings.js.
 Run it again after changing the drawing or a background. Needs rsvg-convert, and Python with Pillow.
 """
 import io
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -47,4 +48,8 @@ for line in colors.splitlines():
     icon.alpha_composite(book)
     file = ROOT / f"icons/{name.lower().replace(' ', '-')}.png"
     icon.convert('RGB').resize((SIZE, SIZE), Image.LANCZOS).save(file, optimize=True)
+    manifest = json.loads((ROOT / 'manifest.webmanifest').read_text())
+    manifest |= {'start_url': '../', 'scope': '../', 'background_color': color, 'theme_color': color}
+    manifest['icons'] = [{'src': file.name, 'sizes': f'{SIZE}x{SIZE}', 'type': 'image/png'}]
+    file.with_suffix('.webmanifest').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
     print(file.name)

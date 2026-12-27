@@ -1,0 +1,17 @@
+{
+  "name": "Writer’s Corner",
+  "short_name": "Writer’s Corner",
+  "description": "A private, offline place to write.",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#4a7a97",
+  "theme_color": "#4a7a97",
+  "icons": [
+    {
+      "src": "dusty-blue.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
