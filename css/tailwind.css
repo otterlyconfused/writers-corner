@@ -189,6 +189,40 @@
   text-align: left;
 }
 
+/* Rows that can be held and dragged (js/holding.js). Holding one must not select its words. */
+@layer components {
+  [data-row] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .lifted,
+  .drop-in {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+
+  .dragged {
+    opacity: 0.3;
+  }
+
+  .ghost {
+    position: fixed;
+    z-index: 1;
+    background: var(--color-surface); /* or its words would mix with the ones below */
+    opacity: 0.94;
+    pointer-events: none;
+  }
+
+  .drop-line {
+    position: fixed;
+    height: 2px;
+    z-index: 1;
+    background: var(--color-ink);
+    pointer-events: none;
+  }
+}
+
 /* A name with a little arrow that flips when it is open. */
 @utility drop-down {
   display: flex;

@@ -1,15 +1,19 @@
 // One of the writing places, such as Journaling: a list of its folders and pages, and the page that is open.
 // The address says which: #journaling is the list, #journaling/ID is a page.
-import { flush, folders, load, save, writings } from './db.js';
+import { flush, folders, load, remove, save, writings } from './db.js';
 import { el } from './dom.js';
+import { holdable } from './holding.js';
 import { settingsList } from './settings.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
 
-const DATED = ['journaling', 'rant-space']; // here each page shows the day it was started
+const DATED = ['journaling', 'rant-space']; // here each page shows the day it was started, and new things come first
 const LONGEST_NAME = 80;
 
-const newestFirst = (records) => [...records].reverse().sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+const FOLDERS_FIRST = 1e13; // more than any time in milliseconds
+const CLOSEST = 0.01; // the least there can be between two positions
+
+const isPage = (item) => 'text' in item;
 
 // A page is called by its title, or without one by its first words.
 const nameOf = ({ title, text }) => title?.trim() || text.trim().split('\n')[0].slice(0, LONGEST_NAME) || 'No Title';
@@ -61,20 +65,45 @@ export function writingPlace(place, title) {
     return item.folder || null;
   }
 
-  const inFolder = (records, folder) => newestFirst([...records.values()].filter((item) => item.place === place && folderOf(item) === folder));
+  // Where something is among the things around it: the lowest number is first. Only what was dragged has an order of
+  // its own. The rest follow the day they were made, so new things come last, or first where pages have dates.
+  function positionOf(item) {
+    if (Number.isFinite(item.order)) return item.order;
+    const time = Date.parse(item.created);
+    if (!isDated) return time;
+    return isPage(item) ? -time : -time - FOLDERS_FIRST;
+  }
 
-  // What is in a folder, or at the top: folders, then pages.
+  // Everything directly in a folder, or at the top, in order.
+  function inFolder(folder) {
+    const items = [...folders.values(), ...writings.values()].filter((item) => item.place === place && folderOf(item) === folder);
+    if (isDated) items.reverse(); // made in the same second: the newest first
+    return items.sort((a, b) => positionOf(a) - positionOf(b));
+  }
+
+  const everythingIn = (folder) => inFolder(folder).flatMap((item) => (isPage(item) ? [item] : [item, ...everythingIn(item.id)]));
+
+  // What is in a folder, or at the top.
   function contents(folder) {
     const rows = el('div', folder ? { class: 'pl-5' } : {},
-      ...inFolder(folders, folder).map(folderRow),
-      ...inFolder(writings, folder).map((record) => el('a', { href: `#${place}/${record.id}`, class: 'menu-item' },
-        el('span', { class: 'min-w-0 py-1.5' },
-          el('span', { class: 'block truncate' }, nameOf(record)),
-          ...(isDated ? [el('span', { class: 'block text-[.8em] text-muted' }, dayOf(record.created))] : [])))),
+      ...inFolder(folder).map(rowFor),
       ...(folder ? [el('p', { class: 'hidden py-3 text-muted only:block' }, 'Empty')] : []));
     rowsOf.set(folder, rows);
     return rows;
   }
+
+  const rowFor = (item) => (isPage(item) ? pageRow(item) : folderRow(item));
+
+  const pageRow = (record) => el('button', {
+    type: 'button', class: 'menu-item', 'data-row': record.id,
+    on: {
+      click: () => {
+        location.hash = `${place}/${record.id}`;
+      },
+    },
+  }, el('span', { class: 'min-w-0 py-1.5' },
+    el('span', { class: 'block truncate' }, nameOf(record)),
+    ...(isDated ? [el('span', { class: 'block text-[.8em] text-muted' }, dayOf(record.created))] : [])));
 
   // The two buttons at the top of the list. When there are folders, the one tapped asks where the new thing goes.
   function drawList() {
@@ -115,17 +144,19 @@ export function writingPlace(place, title) {
     list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-4' }, ...buttons), where, contents(null));
   }
 
+  const itemOf = (row) => writings.get(row.dataset.row) ?? folders.get(row.dataset.row);
+  const holding = holdable(list, main, { held: rename, dropped: moveTo });
+
   // Every folder, each followed by the ones inside it, such as "Book" and "Book / Chapters".
   function everyFolder(folder = null, above = '') {
-    return inFolder(folders, folder).flatMap(({ id, name }) => [{ id, path: above + name }, ...everyFolder(id, `${above}${name} / `)]);
+    return inFolder(folder).filter((item) => !isPage(item)).flatMap(({ id, name }) => [{ id, path: above + name }, ...everyFolder(id, `${above}${name} / `)]);
   }
 
-  // How many pages are in a folder, with the folders inside it.
-  const pagesIn = (folder) => inFolder(folders, folder).reduce((sum, { id }) => sum + pagesIn(id), inFolder(writings, folder).length);
+  const pagesIn = (folder) => everythingIn(folder).filter(isPage).length;
 
   function folderRow(folder) {
     const inside = contents(folder.id);
-    const name = el('button', { type: 'button', class: 'folder' }, 
+    const name = el('button', { type: 'button', class: 'folder', 'data-row': folder.id }, 
       el('span', { class: 'truncate' }, folder.name), el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
     const open = (isOpen) => {
       inside.hidden = !isOpen;
@@ -138,17 +169,23 @@ export function writingPlace(place, title) {
     return el('div', {}, name, inside);
   }
 
+  const nameField = (label, value) => {
+    const input = el('input', {
+      'aria-label': label, placeholder: label, autocapitalize: 'words', enterkeyhint: 'done',
+      class: 'block min-h-13 w-full bg-transparent outline-none placeholder:text-muted',
+    });
+    input.value = value;
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) input.blur();
+    });
+    return input;
+  };
+
   // The name is typed right where the folder will be. Without a name, no folder is made.
   function newFolder(parent) {
     for (let id = parent; id; id = folderOf(folders.get(id))) openFolders.add(id);
     drawList(); // with the folder it goes in open
-    const input = el('input', {
-      'aria-label': 'Folder name', placeholder: 'Folder name', autocapitalize: 'words', enterkeyhint: 'done',
-      class: 'block min-h-14 w-full bg-transparent outline-none placeholder:text-muted',
-    });
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing) input.blur();
-    });
+    const input = nameField('Folder name', '');
     input.addEventListener('blur', () => {
       const name = input.value.trim();
       if (name) {
@@ -160,8 +197,102 @@ export function writingPlace(place, title) {
         input.remove();
       }
     }, { once: true });
-    rowsOf.get(parent).prepend(input);
+    if (isDated) rowsOf.get(parent).prepend(input);
+    else rowsOf.get(parent).append(input);
     input.focus();
+  }
+
+  // Held and let go: the name can be changed right where it is, with Delete under it.
+  function rename(row) {
+    const item = itemOf(row);
+    const before = isPage(item) ? nameOf(item) : item.name;
+    const input = nameField('Name', before);
+    const deleting = el('button', {
+      type: 'button', class: 'glass',
+      on: {
+        mousedown: (event) => event.preventDefault(), // keeps the name open until the tap is done
+        click: () => {
+          isDone = true;
+          askToDelete(item, editor, finish);
+        },
+      },
+    }, 'Delete');
+    let isDone = false;
+    const editor = el('div', { class: 'pb-4' }, input, deleting);
+    const finish = () => {
+      const old = isPage(item) ? editor : editor.parentElement; // a folder is its name and what is inside
+      if (old?.isConnected) old.replaceWith(rowFor(item));
+    };
+    input.addEventListener('blur', () => {
+      if (isDone) return;
+      isDone = true; // leaving the page can take the name away, which would count as a second blur
+      const name = input.value.trim();
+      if (name !== before && (name || isPage(item))) { // a page without a title goes back to its first words
+        item[isPage(item) ? 'title' : 'name'] = name;
+        save(item);
+      }
+      finish();
+    });
+    row.replaceWith(editor);
+    input.focus();
+  }
+
+  function askToDelete(item, editor, keep) {
+    const all = isPage(item) ? [item] : [item, ...everythingIn(item.id)];
+    const pages = all.filter(isPage).length;
+    const what = isPage(item) ? 'this page' : `this folder${pages ? ` and the ${pages === 1 ? 'page' : `${pages} pages`} in it` : ''}`;
+    editor.replaceChildren(
+      el('p', { class: 'py-3' }, `Delete ${what}? This can’t be undone.`),
+      el('div', { class: 'flex gap-x-2' },
+        el('button', { type: 'button', class: 'glass', on: { click: () => deleteAll(all) } }, 'Delete'),
+        el('button', { type: 'button', class: 'glass', on: { click: keep } }, 'Keep')));
+  }
+
+  async function deleteAll(items) {
+    try {
+      await remove(items);
+      say('');
+    } catch (error) {
+      console.error(error);
+      say('That could not be deleted. Try again.');
+    }
+    if (isList) drawList();
+  }
+
+  // Dragged somewhere else. where: before, after, first (in an open folder), in (a folder) or end (of the whole list).
+  function moveTo(row, where, target) {
+    const item = itemOf(row);
+    const other = target && itemOf(target);
+    let folder = null;
+    if (where === 'in' || where === 'first') folder = other.id;
+    else if (other) folder = folderOf(other);
+    const around = inFolder(folder).filter(({ id }) => id !== item.id);
+    let index = around.length;
+    if (where === 'first' || (where === 'in' && isDated)) index = 0;
+    else if (where === 'before') index = around.indexOf(other);
+    else if (where === 'after') index = around.indexOf(other) + 1;
+
+    item.folder = folder;
+    const above = around[index - 1];
+    const below = around[index];
+    if (!above && !below) delete item.order;
+    else if (!above) item.order = positionOf(below) - 1;
+    else if (!below) item.order = positionOf(above) + 1;
+    else if (positionOf(below) - positionOf(above) > FOLDERS_FIRST / 2) { // between the folders and the dated pages
+      item.order = isPage(item) ? positionOf(below) - 1 : positionOf(above) + 1; // so new pages still go above it
+    } else item.order = (positionOf(above) + positionOf(below)) / 2;
+    if (above && below && positionOf(below) - positionOf(above) < 4 * CLOSEST) { // no room between them: the rest move over
+      let last = item.order = positionOf(above) + CLOSEST;
+      for (const next of around.slice(index)) {
+        if (positionOf(next) > last) break;
+        last = next.order = last + CLOSEST;
+        save(next);
+      }
+    }
+    save(item);
+    const { scrollTop } = main;
+    drawList();
+    main.scrollTop = scrollTop;
   }
 
   // A new page is typed on the same way as the one last written on here. It is saved once it has words.
@@ -221,6 +352,7 @@ export function writingPlace(place, title) {
   }
 
   function hide() {
+    holding.cancel();
     if (isList) listScroll = main.scrollTop;
     visits += 1;
     flush();

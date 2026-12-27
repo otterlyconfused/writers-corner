@@ -16,6 +16,9 @@
 // Store "folders", one record for each folder: id, place, folder (the one it is inside), created and changed as above, and
 //   name     what it is called
 //
+// Both can also have
+//   order    where it is among the things around it, lowest first (js/place.js). Only once it was dragged somewhere.
+//
 // localStorage "drafts": records not yet saved when the app was left. They are saved the next time it opens.
 // A change to this format needs a new version and a migration that keeps everything, and old backups must still restore.
 
@@ -143,6 +146,24 @@ export function save(record) {
     isPersistent = true;
     navigator.storage?.persist?.(); // asks the phone never to clear it to make space
   }
+}
+
+// Deletes records for good. Only after the writer said yes.
+export async function remove(records) {
+  await flush(); // so nothing still being saved brings them back
+  const db = database ?? await open();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction(Object.keys(STORES), 'readwrite', { durability: 'strict' });
+    for (const record of records) transaction.objectStore(storeOf(record)).delete(record.id);
+    transaction.oncomplete = resolve;
+    transaction.onabort = () => reject(transaction.error);
+  });
+  for (const record of records) {
+    STORES[storeOf(record)].delete(record.id);
+    waiting.delete(record.id);
+  }
+  if (waiting.size) keepDrafts();
+  else localStorage.removeItem('drafts');
 }
 
 // Adds records from a backup, all at once or not at all. Nothing already here is replaced or removed.

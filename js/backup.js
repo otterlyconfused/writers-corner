@@ -36,11 +36,12 @@ function check(record, words) {
   if (!isGood) throw new Error('Not a page or folder');
   const { id, place, created, changed, text } = record;
   const folder = typeof record.folder === 'string' ? record.folder : null;
-  if (words === 'name') return { id, place, folder, created, changed, name: record.name };
+  const order = Number.isFinite(record.order) ? { order: record.order } : {};
+  if (words === 'name') return { id, place, folder, created, changed, name: record.name, ...order };
   const spots = (Array.isArray(record.spots) ? record.spots : [])
     .filter((spot) => Number.isFinite(spot?.x) && Number.isFinite(spot.y) && typeof spot.text === 'string')
     .map((spot) => ({ x: spot.x, y: spot.y, text: spot.text }));
-  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots };
+  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, ...order };
 }
 
 // Nothing on the phone is replaced. If a page is different now, the one in the backup is added next to it.
