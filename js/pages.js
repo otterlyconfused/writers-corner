@@ -1,5 +1,6 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
+import './keyboard.js';
 import { protect, startLock } from './lock.js';
 import { rise, travel } from './motion.js';
 import { writingPlace } from './place.js';

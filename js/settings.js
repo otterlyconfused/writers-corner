@@ -108,7 +108,7 @@ const TEXTURES = ['Linen', 'Painted Wall', 'Off'];
 const THICKNESSES = { Light: 300, Medium: 500, Bold: 700 };
 const LINES = { Close: 1.3, Normal: 1.6, Roomy: 1.95 };
 const LETTERS = { Close: '-0.025em', Normal: '0em', Roomy: '0.06em' };
-const SIZE = { min: 16, max: 26 }; // under 16, iPhones zoom in when typing starts
+const SIZE = { min: 12, max: 26 }; // under 16, iPhones would zoom in when typing starts, but maximum-scale in index.html stops that
 
 // A wall paint finish, drawn in code. The color and strength are filled in for each background.
 const PAINT = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'500\' height=\'1000\'%3E%3Cfilter id=\'p\' x=\'0\' y=\'0\' width=\'100%25\' height=\'100%25\' color-interpolation-filters=\'sRGB\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.75\' numOctaves=\'2\' seed=\'5\' stitchTiles=\'stitch\'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=\'linear\' slope=\'3.5\' intercept=\'-1.25\'/%3E%3C/feComponentTransfer%3E%3CfeDiffuseLighting lighting-color=\'%23003158\' surfaceScale=\'.5\' diffuseConstant=\'1.1\'%3E%3CfeDistantLight azimuth=\'235\' elevation=\'65\'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width=\'500\' height=\'1000\' filter=\'url(%23p)\'/%3E%3C/svg%3E';

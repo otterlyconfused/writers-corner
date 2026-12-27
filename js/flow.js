@@ -167,33 +167,39 @@ export function flowingField(label, words, styles, styleOf) {
       let left = offset;
       const pieces = piecesOf(field);
       for (const { node, text } of pieces) {
-        const isPast = left === text.length && node.parentNode.nodeName === 'SUP' && node !== pieces.at(-1).node; // go on after it, not in it
-        if (left <= text.length && node.nodeType === 3 && !isPast) return [node, left];
-        left -= text.length;
+        const { length } = clean(text); // BLANK isn't one of the letters that are counted
+        const isPast = left === length && node.parentNode.nodeName === 'SUP' && node !== pieces.at(-1).node; // go on after it, not in it
+        if (left <= length && node.nodeType === 3 && !isPast) {
+          let at = 0;
+          for (let seen = 0; at < text.length && (seen < left || text[at] === BLANK); at += 1) if (text[at] !== BLANK) seen += 1;
+          return [node, at];
+        }
+        left -= length;
       }
       return [field, field.childNodes.length];
     };
     getSelection().setBaseAndExtent(...find(from), ...find(to));
   };
+  // The look of some of the words, or of what would be typed after a place in them.
+  box.lookAt = (from, to) => box.styles.find((style) => (from < to ? style.from <= from && style.to > from : style.from < from && style.to >= from))?.look ?? {};
   // The look of the words that are selected, or of what would be typed now.
   box.look = () => {
     const selection = getSelection();
     if (!selection.rangeCount || !field.contains(selection.anchorNode)) return {};
     const { from, to } = box.selected();
-    if (from < to) return box.styles.find((style) => style.from <= from && style.to > from)?.look ?? {};
+    if (from < to) return box.lookAt(from, to);
     const { anchorNode } = selection;
     const holder = (anchorNode.nodeType === 3 ? anchorNode.parentElement : anchorNode).closest('[data-look]');
     return holder && field.contains(holder) ? JSON.parse(holder.dataset.look) : {};
   };
-  // Changes the look of what is selected, or of what is typed next.
-  box.setLook = (change) => {
-    const { from, to } = box.selected();
+  // Changes the look of some of the words, or, when none are given or selected, of what is typed next at the cursor.
+  box.setLook = (change, { from, to } = box.selected()) => {
     const text = box.value;
-    const look = changed(box.look(), change);
     if (from < to) {
       draw(text, restyle(box.styles, from, to, change));
-      box.select(from, to);
+      if (field === document.activeElement) box.select(from, to);
     } else {
+      const look = changed(box.look(), change);
       const blank = draw(text, box.styles, { at: from, look });
       getSelection().setPosition(blank.firstChild, 1);
     }

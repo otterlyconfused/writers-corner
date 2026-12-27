@@ -1,11 +1,11 @@
-// The menu for the font, size and thickness of words, opened with Aa in the corner of a page. What is chosen is for the words
-// that are selected, or for what is typed next. The keyboard stays open.
-import { el } from './dom.js';
+// The font, size and thickness of some of the words on a page, in a drop-down in its Page Settings. What is chosen is for the
+// words that were selected, or, when none were, for what is typed next.
+import { dropDown, el } from './dom.js';
 import { settingsFor, WORDS, wordStyle } from './settings.js';
 
-// page: what scrolls. look: the look of the words now. choose: called with what was picked. place: whose settings the page has.
-export function wordsMenu({ page, look, choose, place }) {
-  const button = el('button', { type: 'button', class: 'glass words-open', 'aria-label': 'Font, Size And Thickness', 'aria-expanded': 'false', on: { click: () => open(element.hidden) } }, 'Aa');
+// look: the look of those words now. selected: the words that are selected, if any. choose: called with what was picked.
+// place: whose settings the page has.
+export function wordsMenu({ look, selected, choose, place }) {
   const pick = (key, name) => el('button', { type: 'button', class: 'glass', on: { click: () => choose({ [key]: name }) } }, name);
   const fonts = WORDS.fonts.map((name) => pick('font', name));
   const thicknesses = WORDS.thicknesses.map((name) => pick('thickness', name));
@@ -23,17 +23,29 @@ export function wordsMenu({ page, look, choose, place }) {
     const node = el('button', { type: 'button', class: 'glass step', 'aria-label': label, style, on: { click: () => choose(look()[key] === value ? off : on) } }, letter);
     return { node, isOn: (current) => current[key] === value };
   });
-  const element = el('div', { class: 'words-menu', role: 'group', 'aria-label': 'Font, Size And Thickness', hidden: '' },
+  const sample = el('p', { class: 'truncate' });
+  const element = el('div', { class: 'words-menu' },
+    sample,
     el('div', { class: 'fonts' }, ...fonts),
     el('div', {}, step('−', 'Smaller', -1), size, step('+', 'Bigger', 1), el('span', { class: 'flex-1' }), ...switches.map(({ node }) => node)),
     el('div', {}, ...thicknesses));
-  for (const node of [button, element]) node.addEventListener('mousedown', (event) => event.preventDefault()); // or the keyboard closes
+  element.addEventListener('mousedown', (event) => event.preventDefault()); // so the words stay selected
+  const drop = dropDown('Next Words', element);
+  const [name] = drop.nodes[0].childNodes;
+  drop.nodes[0].addEventListener('click', () => { // starts at the font they have
+    const on = fonts.find((font) => font.getAttribute('aria-pressed') === 'true');
+    if (on?.offsetWidth) on.parentElement.scrollLeft += on.getBoundingClientRect().left - 24;
+  });
 
-  const now = () => ({ ...settingsFor(place()), ...look() });
+  const now = () => ({ ...settingsFor(place()), ...Object.fromEntries(Object.entries(look()).filter(([, value]) => value !== undefined)) });
 
   function update() {
-    if (element.hidden) return;
     const current = now();
+    const words = selected().trim();
+    name.data = words ? 'Selected Words' : 'Next Words';
+    sample.hidden = !words;
+    sample.textContent = words.slice(0, 80);
+    sample.style.cssText = wordStyle(look(), place());
     size.textContent = current.size;
     for (const { node, isOn } of switches) node.setAttribute('aria-pressed', String(isOn(current)));
     fonts.forEach((font, i) => {
@@ -46,32 +58,5 @@ export function wordsMenu({ page, look, choose, place }) {
     });
   }
 
-  function open(isOpen) {
-    element.hidden = !isOpen;
-    button.setAttribute('aria-expanded', String(isOpen));
-    if (!isOpen) return;
-    update();
-    fonts.find((font) => font.getAttribute('aria-pressed') === 'true')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    // What is being written, or is selected, is in sight over the menu.
-    const selection = getSelection();
-    if (!selection.rangeCount || !page.contains(selection.anchorNode)) return;
-    const { top, bottom } = selection.getRangeAt(0).getBoundingClientRect();
-    const over = bottom - element.getBoundingClientRect().top + 16;
-    const under = top - page.getBoundingClientRect().top - 60;
-    if (bottom && over > 0) page.scrollTop += over;
-    else if (bottom && under < 0) page.scrollTop += under;
-  }
-
-  // A tap anywhere else closes it. Scrolling and selecting words don't.
-  let pressed;
-  document.addEventListener('pointerdown', (event) => {
-    pressed = element.hidden || element.contains(event.target) || button.contains(event.target) ? undefined
-      : { x: event.clientX, y: event.clientY, at: event.timeStamp };
-  }, true);
-  document.addEventListener('pointerup', (event) => {
-    if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 10 && event.timeStamp - pressed.at < 400) open(false);
-    pressed = undefined;
-  }, true);
-
-  return { button, element, update, close: () => open(false) };
+  return { ...drop, update };
 }

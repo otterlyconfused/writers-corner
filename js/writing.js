@@ -4,7 +4,7 @@
 // Only plain text fields are used, and their words are never changed while someone types, so the keyboard's
 // microphone, autocorrect and undo all work.
 import { save, writings } from './db.js';
-import { dropDown, el } from './dom.js';
+import { el } from './dom.js';
 import { endsWord, flowingField, hasRaised, partOf } from './flow.js';
 import { photoLayer } from './photos.js';
 import { wordStyle } from './settings.js';
@@ -16,7 +16,6 @@ const RIGHT = 8; // words can go nearly to the right edge of the screen
 const NARROWEST = 48; // room for a short word, when a paragraph is started right at the edge
 const INDENT = 1.5; // times the text size: how far in each paragraph starts, as in a book (--indent in css/tailwind.css)
 const GAP = 8; // between paragraphs that would touch
-const MODES = { paragraphs: 'Paragraphs', anywhere: 'Type Anywhere' };
 const growsByItself = CSS.supports('field-sizing', 'content');
 
 const join = (spots) => spots.map(({ text }) => text).join('\n\n');
@@ -72,8 +71,8 @@ export function addPage(record, { title, text, styles = [], photos = [] }) {
 // About how tall the words of a page are, when it isn't on the screen. Only used to put photos near their own words.
 const roughHeight = ({ text }) => text.split('\n').reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / 40)), 0) * 29;
 
-// page: what scrolls. isDated: show the day it was started, under the title.
-export function writingSpace(page, isDated) {
+// page: what scrolls. isDated: show the day it was started, under the title. isAnywhere: its pages are typed on anywhere.
+export function writingSpace(page, isDated, isAnywhere) {
   const title = el('input', {
     'aria-label': 'Title', placeholder: 'Title', autocapitalize: 'words', enterkeyhint: 'next',
     class: 'mt-2.5 mb-5 block w-full shrink-0 bg-transparent text-[1.5em] leading-tight outline-none placeholder:text-muted',
@@ -92,10 +91,6 @@ export function writingSpace(page, isDated) {
   });
   const date = el('p', { class: 'mb-4 text-muted' });
   const space = el('div', { class: 'space' });
-  const modeButtons = Object.entries(MODES).map(([mode, name]) => el('button', {
-    type: 'button', class: 'glass', on: { click: () => setMode(mode) },
-  }, name));
-  const typing = dropDown('Typing', el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-6.5' }, ...modeButtons));
   let writing; // the record that is open
   let isFlowing = false; // the page has photos or words with their own look, so it needs the text fields of js/flow.js
   let isMixed = false; // it has words with their own look
@@ -111,13 +106,11 @@ export function writingSpace(page, isDated) {
       else keepRecord();
     },
   });
-  const problem = el('p', { role: 'status', class: 'photo-problem', hidden: '' }, 'That photo couldn’t be added.');
+  const problem = el('p', { role: 'status', class: 'mb-4', hidden: '' }, 'That photo couldn’t be added.');
   const picker = el('input', { type: 'file', accept: 'image/*', multiple: '', hidden: '' });
   const plus = el('button', { type: 'button', class: 'glass photo-plus', 'aria-label': 'Add Photo', on: { click: () => picker.click() } });
   plus.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 1.500v13M1.500 8h13"/></svg>';
-  const menu = wordsMenu({ page, look: () => (fieldFor() ? fieldFor().look?.() ?? {} : nextLook), choose, place: () => writing.place });
-  const corner = el('div', { class: 'page-tools' }, problem, menu.button, plus, picker);
-  const holder = el('div', { class: 'words-holder' }, menu.element);
+  const words = wordsMenu({ look: lookNow, selected: () => (latest ? latest.box.value.slice(latest.from, latest.to) : ''), choose, place: () => writing.place });
   picker.addEventListener('change', async () => {
     const files = [...picker.files];
     const record = writing;
@@ -134,35 +127,63 @@ export function writingSpace(page, isDated) {
     }
   });
 
-  // The text field that was last typed in, or the last one on the page.
+  // What was last selected, or where the cursor was: { box, from, to }, counted in letters.
   let latest;
-  let nextLook = {}; // picked before there was anything to type in
-  const fieldFor = () => (latest?.box.isConnected && !space.hidden ? latest.box : boxes().at(-1));
-  document.addEventListener('selectionchange', () => {
-    if (!writing) return;
-    const box = boxes().find((other) => other.contains(document.activeElement));
+  let held; // the same, from just before a tap on Page Settings, because the phone may let go of the words during the tap
+  let nextLook = {}; // for what is typed next, until it is typed
+  function seeSelection() {
+    const box = writing && boxes().find((other) => other.contains(document.activeElement));
     if (!box) return;
-    latest = { box, ...(box.selected?.() ?? { from: box.selectionStart, to: box.selectionEnd }) };
-    menu.update();
+    const range = box.selected ? box.selected() : { from: box.selectionStart, to: box.selectionEnd };
+    if (!range) return;
+    latest = { box, ...range };
+    if (range.from < range.to) nextLook = {};
+    words.update();
+  }
+  document.addEventListener('selectionchange', seeSelection);
+
+  function lookNow() {
+    if (latest && !latest.box.isConnected) latest = undefined;
+    return { ...(latest?.box.lookAt?.(latest.from, latest.to) ?? {}), ...nextLook };
+  }
+
+  // Gives the selected words another font, size or thickness, or the next ones, wherever they are typed.
+  function choose(change) {
+    if (latest && !latest.box.isConnected) latest = undefined;
+    if (!isFlowing) {
+      isFlowing = true;
+      if (boxes().length) makeFlowing();
+    }
+    isMixed = true;
+    if (latest && latest.from < latest.to) latest.box.setLook(change, latest);
+    else nextLook = { ...nextLook, ...change };
+    words.update();
+  }
+
+  // The next words get their look where the writer taps to type them.
+  space.addEventListener('click', ({ target }) => {
+    const box = boxes().find((other) => other.contains(target));
+    if (!box?.setLook || !Object.keys(nextLook).length) return;
+    setTimeout(() => { // once the cursor is there
+      const range = box.isConnected && box.selected();
+      if (range && range.from === range.to) box.setLook(nextLook);
+    }, 60);
+  });
+  space.addEventListener('input', ({ inputType }) => {
+    if (inputType) nextLook = {}; // typed
   });
 
-  // Gives the selected words, or the next ones, another font, size or thickness.
-  function choose(change) {
-    let box = fieldFor();
-    if (!box) { // Type Anywhere, and nothing is written yet
-      nextLook = { ...nextLook, ...change };
-      menu.update();
-      return;
-    }
-    const { from, to } = latest?.box === box ? latest : { from: box.value.length, to: box.value.length };
-    if (!isFlowing) box = makeFlowing(box);
-    isMixed = true;
-    if (!box.contains(document.activeElement)) {
-      box.focus({ preventScroll: true });
-      box.select(from, to);
-    }
-    box.setLook(change);
-    menu.update();
+  // Page Settings: hold as it is touched, and letGo as it opens. The keyboard closes, and the words are remembered.
+  function hold() {
+    seeSelection(); // Safari doesn't always say when the selection changes
+    held = latest && { ...latest };
+  }
+  function letGo() {
+    if (!held) seeSelection();
+    latest = held ?? latest;
+    held = undefined;
+    if (space.contains(document.activeElement) || document.activeElement === title) document.activeElement.blur();
+    if (writing) words.update();
   }
 
   // Changes every text field of the page to the kind that can have more than one look. Returns the one for box.
@@ -172,6 +193,8 @@ export function writingSpace(page, isDated) {
     for (const old of boxes()) {
       const made = writing.mode === 'anywhere' ? addSpot(old.offsetLeft, old.offsetTop, old.value) : addText(old.value, []);
       if (old === box) result = made;
+      if (latest?.box === old) latest.box = made;
+      if (held?.box === old) held.box = made;
       old.remove();
     }
     return result;
@@ -322,7 +345,6 @@ export function writingSpace(page, isDated) {
     nextLook = {};
     photos.draw(writing.photos);
     drawWords();
-    Object.keys(MODES).forEach((mode, i) => modeButtons[i].setAttribute('aria-pressed', String(mode === writing.mode)));
   }
 
   function drawWords() {
@@ -354,21 +376,12 @@ export function writingSpace(page, isDated) {
     showHint();
   }
 
-  // Changing the way of typing keeps every word. The spots are kept too, in case it is changed back.
-  function setMode(mode) {
-    if (!writing || writing.mode === mode) return;
-    writing.mode = mode;
-    if (writings.has(writing.id)) save(writing);
-    draw();
-  }
-
   space.addEventListener('click', (event) => {
     if (writing?.mode !== 'anywhere' || event.target !== space) return;
     const { left, top } = space.getBoundingClientRect();
     const { fontSize } = getComputedStyle(space);
     space.querySelector('p')?.remove();
     const look = nextLook;
-    nextLook = {};
     const hasLook = Object.keys(look).length > 0;
     if (hasLook) {
       isMixed = true;
@@ -386,22 +399,27 @@ export function writingSpace(page, isDated) {
   function open(record) {
     writing = record;
     writing.title ??= '';
+    writing.mode = isAnywhere ? 'anywhere' : 'paragraphs'; // older pages could be either. Every word stays, and so do the spots.
     title.value = writing.title;
     date.textContent = dayOf(writing.created);
     show(true);
     draw();
+    words.update();
   }
 
   function show(isShown) {
     title.hidden = !isShown;
     date.hidden = !isShown || !isDated;
     space.hidden = !isShown;
-    corner.hidden = !isShown;
+    plus.hidden = !isShown;
+    problem.hidden = true;
   }
 
   function close() {
     show(false);
-    menu.close();
+    words.open(false);
+    latest = undefined;
+    held = undefined;
     writing = undefined;
     photos.draw();
     space.replaceChildren();
@@ -417,8 +435,9 @@ export function writingSpace(page, isDated) {
     if (page.hidden || !writing) return;
     boxes().forEach(fit);
     if (writing.mode === 'anywhere') makeRoom();
+    words.update();
   }
   document.fonts.addEventListener('loadingdone', refit);
 
-  return { title, nodes: [date, space, corner, holder], typing, open, close, focus, refit };
+  return { title, plus, nodes: [problem, date, space, picker], settings: [words], hold, letGo, open, close, focus, refit };
 }

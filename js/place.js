@@ -9,6 +9,7 @@ import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
 import { reveal, travel } from './motion.js';
 import { settingsList } from './settings.js';
+import { swipeable } from './swiping.js';
 import { allTags, preview } from './tags.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
@@ -48,22 +49,26 @@ export function writingPlace(place, title) {
   const problem = el('p', { role: 'alert', class: 'mb-4', hidden: '' });
   const list = el('div', {});
   const back = document.querySelector('main[data-page="settings"] a').cloneNode(true);
-  const writing = writingSpace(main, isDated);
+  const writing = writingSpace(main, isDated, hasGrid);
 
-  const settings = settingsList(place, { before: [writing.typing], changed: () => {
+  const settings = settingsList(place, { before: writing.settings, changed: () => {
     writing.refit();
     fitLine();
   } });
   settings.element.id = `${place}-settings`;
   const button = el('button', { type: 'button', class: 'glass', 'aria-controls': settings.element.id }, 'Page Settings');
   function openSettings(isOpen, isSmooth = false) {
-    if (isOpen) settings.show();
+    if (isOpen) {
+      settings.show();
+      writing.letGo();
+    }
     reveal(settings.element, isOpen, isSmooth);
     button.setAttribute('aria-expanded', String(isOpen));
   }
+  button.addEventListener('pointerdown', writing.hold);
   button.addEventListener('click', () => openSettings(button.getAttribute('aria-expanded') !== 'true', true));
 
-  const topRow = el('div', { class: 'flex items-center justify-between' }, back, button);
+  const topRow = el('div', { class: 'flex items-center justify-between' }, back, el('div', { class: 'flex items-center gap-3' }, writing.plus, button));
   const grid = hasGrid && tileGrid({ place, title, scroller: main, inFolder, pagesIn, putAt });
   main.append(topRow, heading, writing.title, settings.element, problem, list, ...(grid ? [grid.element] : []), ...writing.nodes);
 
@@ -123,7 +128,7 @@ export function writingPlace(place, title) {
   const rowFor = (item) => (isPage(item) ? pageRow(item) : folderRow(item));
 
   const pageRow = (record) => el('button', {
-    type: 'button', class: 'menu-item', 'data-row': record.id,
+    type: 'button', class: 'menu-item', 'data-row': record.id, 'data-swipe': record.id,
     on: {
       click: () => {
         location.hash = `${place}/${record.id}`;
@@ -193,6 +198,17 @@ export function writingPlace(place, title) {
 
   const itemOf = (row) => writings.get(row.dataset.row) ?? folders.get(row.dataset.row);
   const holding = holdable(list, main, { held: rename, dropped: moveTo });
+  const swiping = swipeable(list, askToDelete);
+
+  // Under a note that was swiped. It goes in Recently Deleted.
+  function askToDelete(row) {
+    list.querySelector('.ask-delete')?.remove();
+    const button = (label, click) => el('button', { type: 'button', class: 'glass', on: { click } }, label);
+    const question = el('div', { class: 'ask-delete pb-4', role: 'group', hidden: '' }, el('p', { class: 'pb-3' }, 'Delete this page?'),
+      el('div', { class: 'flex gap-x-2' }, button('Delete', () => putInDeleted(writings.get(row.dataset.swipe))), button('Keep', () => reveal(question, false))));
+    row.after(question);
+    reveal(question, true);
+  }
 
   // Every folder, each followed by the ones inside it, such as "Book" and "Book / Chapters".
   function everyFolder(folder = null, above = '') {
@@ -268,7 +284,7 @@ export function writingPlace(place, title) {
   }
 
   // A note in a tag: its title, if it has one, and the words around the tag.
-  const taggedRow = (note, tag) => el('a', { class: 'menu-item', href: `#${place}/${note.id}` }, el('span', { class: 'min-w-0 py-2' },
+  const taggedRow = (note, tag) => el('a', { class: 'menu-item', href: `#${place}/${note.id}`, 'data-swipe': note.id }, el('span', { class: 'min-w-0 py-2' },
     ...(note.title?.trim() ? [el('span', { class: 'block truncate' }, note.title.trim())] : []),
     el('span', { class: 'preview' }, ...preview(note, tag))));
 
@@ -432,6 +448,12 @@ export function writingPlace(place, title) {
   // Draws the list again without moving it.
   function redraw() {
     const { scrollTop } = main;
+    if (view === 'tags') {
+      scrolls.set(lastList, scrollTop);
+      const [, , tag] = location.hash.split('/');
+      showTags(tag && decodeURIComponent(tag));
+      return;
+    }
     drawList();
     fitLine();
     main.scrollTop = scrollTop;
@@ -483,11 +505,10 @@ export function writingPlace(place, title) {
     save(item);
   }
 
-  // A new page is typed on the same way as the one last written on here. It is saved once it has words.
+  // It is saved once it has words.
   function newPage(folder) {
-    const last = [...writings.values()].filter((record) => record.place === place).sort((a, b) => b.changed - a.changed)[0];
     const record = {
-      id: crypto.randomUUID(), place, folder, created: localTime(), changed: 0, mode: last?.mode ?? 'paragraphs', title: '', text: '', spots: [],
+      id: crypto.randomUUID(), place, folder, created: localTime(), changed: 0, mode: hasGrid ? 'anywhere' : 'paragraphs', title: '', text: '', spots: [],
     };
     scrolls.set(lastList, main.scrollTop);
     history.pushState(null, '', `#${place}/${record.id}`);
@@ -505,7 +526,7 @@ export function writingPlace(place, title) {
     heading.hidden = true;
     list.hidden = true;
     if (grid) grid.close();
-    writing.typing.nodes[0].hidden = false;
+    for (const { nodes } of writing.settings) nodes[0].hidden = false;
     back.href = lastList;
     main.scrollTop = 0;
     writing.open(record);
@@ -514,8 +535,10 @@ export function writingPlace(place, title) {
   function closePage() {
     openSettings(false);
     writing.close();
-    writing.typing.open(false);
-    writing.typing.nodes[0].hidden = true;
+    for (const { open, nodes } of writing.settings) {
+      open(false);
+      nodes[0].hidden = true;
+    }
   }
 
   // folder: the one whose list to show. Without one: everything.
@@ -594,6 +617,7 @@ export function writingPlace(place, title) {
 
   function hide() {
     holding.cancel();
+    swiping.putBack();
     if (view !== 'page') scrolls.set(lastList, main.scrollTop);
     if (grid) grid.close();
     visits += 1;

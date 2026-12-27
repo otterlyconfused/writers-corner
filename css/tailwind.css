@@ -198,10 +198,15 @@
 
   &[data-mode="paragraphs"] {
     padding-inline: 1.5rem;
+    padding-bottom: 30dvh; /* there is always empty page under the words */
 
     & textarea {
       width: 100%;
-      min-height: 60dvh;
+      min-height: 60dvh; /* easy to tap */
+
+      .page:focus-within & {
+        min-height: 0; /* so the empty page under the words can be tapped to close the keyboard (js/keyboard.js) */
+      }
     }
   }
 
@@ -244,7 +249,7 @@
   }
 }
 
-/* The tiles of js/grid.js. The words are at least 16px, or the iPhone zooms in when typing starts. */
+/* The tiles of js/grid.js. */
 @layer components {
   .tile {
     position: absolute;
@@ -370,6 +375,25 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  /* Swiped to the left, with Delete beside it (js/swiping.js). */
+  [data-swipe] {
+    -webkit-touch-callout: none;
+    touch-action: pan-y;
+  }
+
+  .swipe-delete {
+    position: relative;
+    height: 0;
+
+    & > div {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+    }
   }
 
   .lifted,
@@ -561,62 +585,39 @@
     gap: 6px;
 
   }
-
-  /* Aa and the plus, at the bottom right of the page, under the writing and never over it. They scroll with the page. */
-  .page-tools {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin: 8px -4px 0 0;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  .photo-problem {
-    margin-right: auto;
-  }
-
-  /* The menu stays at the bottom of the screen, above the keyboard, while the page scrolls. */
-  .words-holder {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
-    flex: none;
-    height: 0;
-  }
 }
 
 /* Outside the layer, or the glass utility would win. */
-:is(.photo-plus, .words-open) {
+.photo-plus {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   padding: 0;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
-/* The menu for the font, size and thickness of words (js/words.js). */
+/* The font, size and thickness of some of the words, in Page Settings (js/words.js). */
 .words-menu {
-  position: absolute;
-  inset: auto -0.5rem 4px;
-  padding: 12px 0 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 20px;
-  background: var(--color-surface);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.12);
+  padding-bottom: 14px;
+
+  & > p {
+    padding: 4px 0;
+  }
 
   & > div {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 8px 14px;
+    padding: 8px 0;
   }
 
   & .fonts {
+    margin-inline: -1.5rem; /* all the way to the sides of the screen */
+    padding-inline: 1.5rem;
     overflow-x: auto;
     scrollbar-width: none;
 
@@ -669,7 +670,7 @@
     overflow-wrap: break-word;
     white-space: pre-wrap;
 
-    .space[data-mode="paragraphs"] & {
+    .page:not(:focus-within) .space[data-mode="paragraphs"] & {
       min-height: 60dvh;
     }
 
@@ -829,7 +830,7 @@
     }
   }
 
-  /* One line to type in. At least 16px, or the iPhone zooms in. */
+  /* One line to type in. */
   .word {
     display: block;
     width: 100%;
