@@ -465,7 +465,7 @@
   }
 }
 
-/* A photo on a page, set in clear glass, on its own or faded (js/photos.js). */
+/* A photo on a page, with a finish like glass, on its own or Vintage (js/photos.js). */
 @layer components {
   .photo {
     position: absolute;
@@ -487,33 +487,13 @@
       pointer-events: none;
     }
 
-    & .photo-rim {
-      display: none;
-    }
-
-    /* Like the glass of the iPhone: a thick, clear edge that bends and brightens the picture under it, a bright line where
-       the light falls on it, and a soft shadow. */
+    /* Like Apple's glass icons: a solid picture, very round, as if it were inside a bubble. The light falls from above: a bright
+       line along the top, a softer one along the bottom, a glow inside the whole edge, and a soft shadow. */
     &[data-look="glass"] {
-      border-radius: 28px;
-      
-      
+      border-radius: var(--round);
       box-shadow:
-        0 10px 26px rgb(0 0 0 / 0.16),
-        0 2px 6px rgb(0 0 0 / 0.1);
-
-      & img:not(.photo-rim) {
-        inset: 10px;
-        width: calc(100% - 20px);
-        height: calc(100% - 20px);
-        border-radius: 19px;
-      }
-
-      & .photo-rim {
-        display: block;
-        scale: -1 1;
-        clip-path: inset(0 round 28px);
-        filter: blur(5px) saturate(1.5) brightness(1.25);
-      }
+        0 12px 26px rgb(0 0 0 / 0.18),
+        0 3px 7px rgb(0 0 0 / 0.12);
 
       &::before,
       &::after {
@@ -525,25 +505,38 @@
         pointer-events: none;
       }
 
-      /* The clear edge. */
+      /* The shine and the roundness of the bubble. Overlay brightens the picture's own colors, so it never looks foggy. */
       &::before {
-        border: 10px solid rgb(255 255 255 / 0.22);
-        box-shadow: inset 0 0 1px 0.5px rgb(255 255 255 / 0.5);
+        mix-blend-mode: overlay;
+        background:
+          radial-gradient(ellipse 85% 50% at 50% 0, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.3) 60%, transparent),
+          radial-gradient(ellipse 70% 26% at 50% 100%, rgb(255 255 255 / 0.55), transparent),
+          linear-gradient(transparent 50%, rgb(0 0 0 / 0.2) 85%, transparent);
+        box-shadow:
+          inset 0 0 16px 3px rgb(255 255 255 / 0.6),
+          inset 0 8px 14px rgb(255 255 255 / 0.5);
       }
 
-      /* The light on it. */
+      /* The light on its edge. */
       &::after {
-        background: linear-gradient(135deg, rgb(255 255 255 / 0.34), transparent 26%, transparent 78%, rgb(255 255 255 / 0.18));
         box-shadow:
-          inset 1.5px 1.5px 1px -0.5px rgb(255 255 255 / 0.95),
-          inset -1.5px -1.5px 1px -0.5px rgb(255 255 255 / 0.7),
-          inset 0 0 9px rgb(255 255 255 / 0.4),
-          inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+          inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+          inset 0 -1.5px 1px rgb(255 255 255 / 0.6),
+          inset 0 0 1.5px 1px rgb(255 255 255 / 0.42),
+          inset 0 4px 6px -1px rgb(255 255 255 / 0.5),
+          inset 0 -4px 6px -2px rgb(255 255 255 / 0.4),
+          inset 0 0 7px rgb(255 255 255 / 0.3);
       }
     }
 
-    &[data-look="faded"] img {
-      opacity: 0.45;
+    /* Vintage: see-through, with an edge like torn paper (tornEdge in js/photos.js). */
+    &[data-look="faded"] {
+      border-radius: 3px;
+
+      & img {
+        clip-path: var(--torn);
+        opacity: 0.45;
+      }
     }
 
     &[data-picked] {

@@ -8,7 +8,11 @@ const SMALLEST = 64;
 const EDGE = 8; // the least space at the sides of the page
 const START = 168; // how wide a new photo is
 const GAP = 12; // between words and the photo under them
-const LOOKS = { glass: 'Glass', normal: 'Normal', faded: 'Faded' }; // in a glass bubble, on its own, or see-through
+const LOOKS = { glass: 'Glass', normal: 'Normal', faded: 'Vintage' }; // with a glassy finish, on its own, or see-through with a torn edge (it was called Faded, and is still saved so)
+const ROUND = 0.27; // the corners of the glass, like an app icon: this much of the shorter side
+const ROUNDEST = 56;
+const TEAR_STEP = 3; // pixels between the points of a torn edge
+const TEAR_WAVE = 17;
 const MOVES = 5; // less than this is a tap
 
 // A smaller copy of a picture. The original stays in the phone's photos.
@@ -32,6 +36,33 @@ async function shrink(file) {
   }
 }
 
+// The edge of a Vintage photo: a little uneven all the way around, like torn paper. It is always the same for the same picture,
+// also while its size changes.
+function tornEdge(id, width, height) {
+  let seed = 7;
+  for (const letter of id) seed = (seed * 31 + letter.charCodeAt(0)) % 9973;
+  const uneven = (side, i) => { // from 0 to 1
+    const x = Math.sin(seed + side * 71.3 + i * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  // How far in it is torn, in pixels: slow waves, with small fibers on them.
+  const depth = (side, at) => {
+    const i = at / TEAR_WAVE;
+    const from = Math.floor(i);
+    const part = (1 - Math.cos((i - from) * Math.PI)) / 2;
+    const wave = uneven(side, from) * (1 - part) + uneven(side, from + 1) * part;
+    return (0.4 + wave * 2.8 + uneven(side + 4, Math.round(at / TEAR_STEP)) * 1.3).toFixed(1);
+  };
+  const along = (length) => Array.from({ length: Math.floor((length - 6) / TEAR_STEP) }, (_, i) => 4 + i * TEAR_STEP);
+  const points = [
+    ...along(width).map((at) => `${at}px ${depth(0, at)}px`),
+    ...along(height).map((at) => `calc(100% - ${depth(1, at)}px) ${at}px`),
+    ...along(width).reverse().map((at) => `${at}px calc(100% - ${depth(2, at)}px)`),
+    ...along(height).reverse().map((at) => `${depth(3, at)}px ${at}px`),
+  ];
+  return `polygon(${points.join(', ')})`;
+}
+
 // space: what the photos are on. page: what scrolls. moving: called all the time while a photo moves.
 // changed: called with where every photo is, after any change.
 export function photoLayer(space, page, { moving, changed }) {
@@ -39,8 +70,8 @@ export function photoLayer(space, page, { moving, changed }) {
   let urls = [];
   let removed; // the Undo button that shows for a few seconds
 
-  const place = ({ node, x, y, w, h }) => {
-    node.style.cssText = `left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px`;
+  const place = ({ id, node, x, y, w, h }) => {
+    node.style.cssText = `left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; --round: ${Math.round(Math.min(ROUNDEST, Math.min(w, h) * ROUND))}px; --torn: ${tornEdge(id, w, h)}`;
   };
   const report = () => changed(photos.map(({ node, ...photo }) => photo));
   // The choices for the photo that was tapped, just under it, or over it when there is no room.
@@ -128,8 +159,7 @@ export function photoLayer(space, page, { moving, changed }) {
   function show(photo) {
     const image = el('img', { alt: 'Photo', draggable: 'false' });
     const corner = el('span', { class: 'photo-corner', 'aria-hidden': 'true' });
-    const rim = el('img', { alt: '', class: 'photo-rim', draggable: 'false' }); // the picture again, bent by the edge of the glass
-    photo.node = el('div', { class: 'photo', 'data-look': photo.look }, rim, image, corner);
+    photo.node = el('div', { class: 'photo', 'data-look': photo.look }, image, corner);
     photo.node.addEventListener('pointerdown', (event) => follow(event, photo, drag(photo)));
     corner.addEventListener('pointerdown', (event) => follow(event, photo, resize(photo)));
     place(photo);
@@ -141,7 +171,6 @@ export function photoLayer(space, page, { moving, changed }) {
       const url = URL.createObjectURL(blob);
       urls.push(url);
       image.src = url;
-      rim.src = url;
     }).catch((error) => console.error('Could not show a photo:', error));
   }
 

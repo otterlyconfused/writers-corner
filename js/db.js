@@ -13,7 +13,7 @@
 //   title    what the writer called it. Empty or missing: it is called by its first words.
 //   text     all the words, in order. This is always complete.
 //   styles   [{ from, to, look: { font, size, thickness, italic, underline } }], words with a look of their own, counted in letters of the text.
-//   photos   [{ id, x, y, w, h, look }], where its photos are, how big, and glass, normal or faded. The pictures are in the store "photos".
+//   photos   [{ id, x, y, w, h, look }], where its photos are, how big, and glass, normal or faded (Vintage). The pictures are in the store "photos".
 //   spots    [{ x, y, text }], where paragraphs were put on the page. Only used while they still match the text.
 //
 // Store "photos", one record for each picture. It is only read when a page that shows it is opened. More than one page can
