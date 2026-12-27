@@ -529,13 +529,13 @@
       }
     }
 
-    /* Vintage: see-through, with an edge like torn paper (tornEdge in js/photos.js). */
+    /* Vintage: solid, with colors that are a little old, and an edge like torn paper (tornEdge in js/photos.js). */
     &[data-look="faded"] {
       border-radius: 3px;
 
       & img {
         clip-path: var(--torn);
-        opacity: 0.88;
+        filter: sepia(0.22) saturate(0.9) contrast(0.9) brightness(1.04); /* like an old print */
       }
     }
 
