@@ -4,10 +4,12 @@
 // Anything not changed on a page follows the main Settings. Choices are kept by name, so a shade can be adjusted later.
 // localStorage "looks": the finished styles, as { app: css, journaling: css, … }. index.html applies the right one
 // before anything is drawn.
+// ink, the text color, is only there once one was picked, with inkOn: the background it was picked on. Until then the text
+// is black or white.
 import { dropDown, el } from './dom.js';
 
 const DEFAULTS = {
-  background: 'Beige', texture: 'Linen', ink: 'Black', font: 'Open Sans', size: 18, thickness: 'Light', lines: 'Normal', letters: 'Normal',
+  background: 'Beige', texture: 'Linen', font: 'Open Sans', size: 18, thickness: 'Light', lines: 'Normal', letters: 'Normal',
 };
 
 // linen: how strong the light and dark threads are. Measured by scripts/match-linen.py, so the weave shows as much on
@@ -15,7 +17,7 @@ const DEFAULTS = {
 // band: the line on a folder's tile, where bandFor doesn't make it. icon: the folder icon, or a pale tint if there is none.
 // isFilled: the folder icon is filled in.
 // tag: the words of a tag, the same whatever the text color is.
-// also: text colors that are a little hard to read there, but were asked for.
+// also: only for text colors picked before inkOn was saved. Those that could be picked there, though a little hard to read.
 const BACKGROUNDS = {
   Beige: { color: '#f0e9dc', tag: '#8e6052', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
   Blue: { color: '#12375f', tag: '#85bcfd', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
@@ -142,16 +144,20 @@ function bandFor(background) {
   return `oklch(from ${color} ${(light + change).toFixed(3)} c h)`;
 }
 
-// Text colors that are too hard to read on a background aren't offered.
-function inksFor(background) {
+// Every text color can be picked on every background. On other backgrounds than that one, it is only used if it can be read
+// there. Otherwise the text is black or white, whichever is easier to read.
+function inkFor({ ink, inkOn }, background) {
   const { color, also = [] } = BACKGROUNDS[background];
-  return CHOICES.ink.filter((ink) => also.includes(ink) || contrast(INKS[ink], color) >= READABLE);
+  const isWanted = inkOn ? inkOn === background : also.includes(ink);
+  if (ink && (isWanted || contrast(INKS[ink], color) >= READABLE)) return ink;
+  return contrast(INKS.White, color) > contrast(INKS.Black, color) ? 'White' : 'Black';
 }
 
 // Keeps only choices that exist.
 function known(saved) {
   const result = {};
   for (const [key, names] of Object.entries(CHOICES)) if (names.includes(saved?.[key])) result[key] = saved[key];
+  if (result.ink && saved.inkOn in BACKGROUNDS) result.inkOn = saved.inkOn;
   if (Number.isInteger(saved?.size)) result.size = Math.min(SIZE.max, Math.max(SIZE.min, saved.size));
   return result;
 }
@@ -168,13 +174,10 @@ const saved = read();
 const app = { ...DEFAULTS, ...known(saved?.app) };
 const pages = Object.fromEntries(Object.entries(saved?.pages ?? {}).map(([place, choices]) => [place, known(choices)]));
 
-// Every choice for a place: 'app', or the name of a page. A text color that can't be read there gives way to one that can.
+// Every choice for a place: 'app', or the name of a page.
 function settingsFor(place) {
   const settings = { ...app, ...pages[place] };
-  if (!inksFor(settings.background).includes(settings.ink)) {
-    const { color } = BACKGROUNDS[settings.background];
-    settings.ink = contrast(INKS.White, color) > contrast(INKS.Black, color) ? 'White' : 'Black';
-  }
+  settings.ink = inkFor(pages[place]?.ink ? pages[place] : app, settings.background);
   return settings;
 }
 
@@ -264,8 +267,9 @@ export function settingsList(place, { before = [], after = [], changed = () => {
   const buttons = []; // every choice in the list, as { key, name, button }
 
   function choose(key, value) {
-    if (place === 'app') app[key] = value;
-    else pages[place] = { ...pages[place], [key]: value };
+    const choices = place === 'app' ? app : (pages[place] ??= {});
+    choices[key] = value;
+    if (key === 'ink') choices.inkOn = settingsFor(place).background;
     update();
   }
 
@@ -333,10 +337,9 @@ export function settingsList(place, { before = [], after = [], changed = () => {
     },
   }, 'Use Main Settings');
 
-  // Shows which choices are on, and only the text colors that suit the background.
+  // Shows which choices are on, and whether the page has any of its own.
   function mark() {
     const settings = settingsFor(place);
-    const inks = inksFor(settings.background);
     reset.hidden = !Object.keys(pages[place] ?? {}).length;
     for (const { key, name, button, slider } of buttons) {
       if (slider) {
@@ -344,7 +347,6 @@ export function settingsList(place, { before = [], after = [], changed = () => {
         continue;
       }
       button.setAttribute('aria-pressed', String(settings[key] === name));
-      if (key === 'ink') button.hidden = !inks.includes(name);
       if (key === 'thickness') button.style.webkitTextStrokeWidth = hairline(settings.font, name);
       if (key === 'font') button.style.webkitTextStrokeWidth = hairline(name, settings.thickness);
     }
