@@ -12,7 +12,7 @@ const DEFAULTS = {
 
 // linen: how strong the light and dark threads are. Measured by scripts/match-linen.py, so the weave shows as much on
 // every color as on Beige, which is a picture of its own. paint: how strong the painted wall is.
-// band: the line on a folder's tile, and icon: the folder icon, where they aren't made from the background.
+// band: the line on a folder's tile, where bandFor doesn't make it. icon: the folder icon, or a pale tint if there is none.
 // isFilled: the folder icon is filled in.
 // also: text colors that are a little hard to read there, but were asked for.
 const BACKGROUNDS = {
@@ -21,16 +21,16 @@ const BACKGROUNDS = {
   'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#17293f', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
   'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
   'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32, icon: '#132537', isFilled: true },
-  Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34, icon: '#002136', isFilled: true },
+  Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34, icon: 'var(--band)', isFilled: true },
   Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, icon: '#1a4035', isFilled: true, also: ['Black', 'Navy Blue'] },
   'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2, icon: '#55644a', isFilled: true },
   'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52, isFilled: true },
-  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#43589b', icon: '#273979', isFilled: true },
+  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#43589b', icon: 'var(--band)', isFilled: true },
   Lavender: { color: '#9896be', linen: [0.125, 0.131], paint: 0.26, icon: '#605e83', isFilled: true },
-  Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62 },
-  Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29 },
-  Raspberry: { color: '#5c0a30', linen: [0.068, 0.33], paint: 0.49 },
-  Red: { color: '#5a0006', linen: [0.07, 0.338], paint: 0.51, band: '#8d585c' },
+  Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62, icon: '#794874', isFilled: true },
+  Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29, icon: '#4e1635', isFilled: true },
+  Raspberry: { color: '#5c0a30', linen: [0.068, 0.33], paint: 0.49, icon: '#9c4866', isFilled: true },
+  Red: { color: '#5a0006', linen: [0.07, 0.338], paint: 0.51, band: '#8d585c', icon: '#8d585c', isFilled: true },
   'Rosy Coral': { color: '#b9545a', linen: [0.099, 0.164], paint: 0.24, band: '#8c2d37', icon: '#7f202d', isFilled: true, also: ['Navy Blue', 'White'] },
   'Dusty Coral': { color: '#b76e65', linen: [0.104, 0.15], paint: 0.22, icon: '#7a3731', isFilled: true, also: ['Black', 'Navy Blue', 'White'] },
   Taupe: { color: '#b5a397', linen: [0.144, 0.123], paint: 0.18, icon: '#5a4338' },
@@ -133,12 +133,11 @@ function lightness(hex) {
 }
 
 // The line on a folder's tile is the background's own color: deeper, or lighter on the very dark ones.
-// The folder icon is a little deeper than the line, because it is small.
-function bandFor(background, isIcon = false) {
+function bandFor(background) {
   const { color, band } = BACKGROUNDS[background];
   if (band) return band;
   const light = lightness(color);
-  const change = light < 0.4 ? 0.2 : light < 0.55 && !isIcon ? -0.11 : -0.19;
+  const change = light < 0.4 ? 0.2 : light < 0.55 ? -0.11 : -0.19;
   return `oklch(from ${color} ${(light + change).toFixed(3)} c h)`;
 }
 
@@ -198,7 +197,7 @@ function styleFor(place) {
     '--band': bandFor(settings.background),
     '--band-ink': band && contrast(band, INKS.White) < READABLE ? INKS.Black : INKS.White,
     // The folder icon.
-    '--folder': icon ?? (lightness(ink) > 0.6 ? `color-mix(in oklab, ${color} 45%, white)` : bandFor(settings.background, true)),
+    '--folder': icon ?? `color-mix(in oklab, ${color} 45%, white)`,
     '--folder-fill': isFilled ? 1 : 0.14,
     '--font-sans': FONTS[settings.font],
     '--size': `${settings.size}px`,
