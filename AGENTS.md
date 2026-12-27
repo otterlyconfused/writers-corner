@@ -70,6 +70,7 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 - Once the app is published, don't change the live URL or rename the repo, because the data is tied to that address.
 - Store timestamps in a way that keeps the local date and time of the entry, so travel and clock changes don't move entries to another day.
 - Keep an unsaved draft, so closing the app never loses what was being written.
+- The phone comes first. Writing on a computer too is wanted later, so give everything saved a permanent unique ID and a last-changed time, which syncing would need. Don't build syncing or accounts until asked.
 
 ## iPhone limits
 
