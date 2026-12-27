@@ -623,6 +623,7 @@
 
 .gate[open] > .glass {
   border-color: light-dark(#000, #fff); /* black on light backgrounds, white on dark ones */
+  outline: 0; /* or it opens with the browser's blue ring around it */
   animation-delay: 0.08s;
 }
 

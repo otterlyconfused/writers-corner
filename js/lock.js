@@ -2,7 +2,6 @@
 //
 // localStorage "lock", only there while the lock is on:
 //   salt, hash  the password, scrambled so it can't be read back
-//   digits      the password is only numbers, so the number pad comes up for it. Missing for older ones, which can have letters.
 //   hint        shown after three wrong passwords
 //   email, code where the recovery code is sent, and the code. The app sends nothing: it opens Gmail with the email written.
 // It is a lock on the door: the writing itself is not scrambled. It is left out of backups on purpose, so a forgotten
@@ -51,7 +50,7 @@ const note = () => el('p', { class: 'py-1 text-muted empty:hidden', role: 'statu
 function word(name, attributes = {}) {
   return el('input', { class: 'word', type: 'text', placeholder: name, 'aria-label': name, autocomplete: 'off', autocapitalize: 'none', ...attributes });
 }
-const secret = (name, isDigits) => word(name, { autocorrect: 'off', spellcheck: 'false', ...(isDigits ? { inputmode: 'numeric', pattern: '[0-9]*' } : {}) });
+const secret = (name) => word(name, { inputmode: 'numeric', pattern: '[0-9]*', autocorrect: 'off', spellcheck: 'false' }); // the number pad
 function form(submit, ...inside) {
   let isBusy = false;
   return el('form', {
@@ -82,7 +81,7 @@ function pop(...inside) {
 // Makes a password: in Settings, with an email, and after a recovery code, without.
 function passwordForm(done, inSettings) {
   const lock = read();
-  const first = secret('New Password', true);
+  const first = secret('New Password');
   const hint = word('Hint', { autocapitalize: 'sentences' });
   const email = word('Your Gmail', { type: 'email' });
   const message = note();
@@ -96,7 +95,7 @@ function passwordForm(done, inSettings) {
     if (message.textContent) return;
     try {
       const salt = toText(bytes(16));
-      keep({ salt, hash: await scramble(first.value, salt), digits: true, hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode() });
+      keep({ salt, hash: await scramble(first.value, salt), hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode() });
     } catch (error) {
       console.error(error);
       message.textContent = 'The password could not be saved. Try again.';
@@ -158,7 +157,7 @@ function open() {
 }
 
 function askPassword() {
-  const field = secret('Password', read().digits);
+  const field = secret('Password');
   const message = note();
   const hint = note();
   const showHint = () => {
