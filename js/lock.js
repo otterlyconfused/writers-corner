@@ -66,6 +66,13 @@ async function checkFace(face) {
   return Boolean(new Uint8Array(answer.response.authenticatorData)[32] & USER_VERIFIED);
 }
 
+// What went wrong with Face ID, for Settings. In brackets is what the iPhone itself said.
+let faceTrouble = '';
+function troubleWith(what, error) {
+  console.warn(what, error);
+  faceTrouble = `${what} Check that iCloud Keychain, and AutoFill for passwords and passkeys, are on in the iPhone’s own settings. Then set it up again. (${error.name}: ${error.message})`;
+}
+
 const glass = (name, click) => el('button', { type: click ? 'button' : 'submit', class: 'glass', ...(click ? { on: { click } } : {}) }, name);
 const link = (name, click) => el('button', { type: 'button', class: 'link', on: { click } }, name);
 const row = (...buttons) => el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-4 gap-y-2' }, ...buttons);
@@ -117,7 +124,10 @@ function passwordForm(done, inSettings) {
     try {
       let face = lock?.face;
       // First, because the iPhone only allows it right after a tap. Without it, Unlock asks for the password.
-      if (inSettings && !face) face = await setUpFace().catch((error) => console.warn('Face ID was not set up:', error));
+      if (inSettings && !face) {
+        faceTrouble = '';
+        face = await setUpFace().catch((error) => troubleWith('Face ID wasn’t set up.', error));
+      }
       const salt = toText(bytes(16));
       keep({ salt, hash: await scramble(first.value, salt), hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode(), face });
     } catch (error) {
@@ -191,9 +201,10 @@ async function unlock() {
   }
   if (isAsking) return;
   isAsking = true;
-  const isRight = await checkFace(face).catch((error) => console.warn('Face ID:', error));
+  const isRight = await checkFace(face).catch((error) => troubleWith('Face ID didn’t work.', error));
   isAsking = false;
   if (isRight) {
+    faceTrouble = '';
     open();
     return;
   }
@@ -257,10 +268,26 @@ function draw(isSmooth = true) {
       sendCode();
     }, true));
   } else if (isOn) {
-    inside.replaceChildren(glass('Change Password', () => {
-      isMaking = true;
-      draw();
-    }));
+    const message = note();
+    message.textContent = faceTrouble;
+    inside.replaceChildren(row(
+      glass('Change Password', () => {
+        isMaking = true;
+        draw();
+      }),
+      glass('Set Up Face ID', async () => {
+        message.textContent = faceTrouble = '';
+        try {
+          const face = await setUpFace(); // first, because the iPhone only allows it right after a tap
+          if (!read()) return; // turned off meanwhile
+          keep({ ...read(), face });
+          message.textContent = 'Face ID is ready.';
+        } catch (error) {
+          troubleWith('Face ID wasn’t set up.', error);
+          message.textContent = faceTrouble;
+        }
+      }),
+    ), message);
   }
   reveal(inside, isOn || isMaking, isSmooth);
 }
