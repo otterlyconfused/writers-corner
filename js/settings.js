@@ -25,7 +25,7 @@ const BACKGROUNDS = {
   Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, icon: '#1a4035', isFilled: true, also: ['Black', 'Navy Blue'] },
   'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2, icon: '#55644a', isFilled: true },
   'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52, isFilled: true },
-  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#3f5395', icon: '#2b3b78', isFilled: true },
+  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#394d8f', icon: '#2b3b78', isFilled: true },
   Lavender: { color: '#9896be', linen: [0.125, 0.131], paint: 0.26, icon: '#605e83', isFilled: true },
   Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62, icon: '#794874', isFilled: true },
   Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29, icon: '#4e1635', isFilled: true },
