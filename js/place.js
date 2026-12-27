@@ -11,6 +11,8 @@ const DATED = ['journaling', 'rant-space']; // here each page shows the day it w
 const LONGEST_NAME = 80;
 
 const FOLDERS_FIRST = 1e13; // more than any time in milliseconds
+const KEPT_DAYS = 30; // how long something stays in Recently Deleted
+const DAY_MS = 864e5;
 const CLOSEST = 0.01; // the least there can be between two positions
 
 const isPage = (item) => 'text' in item;
@@ -22,6 +24,7 @@ export function writingPlace(place, title) {
   const isDated = DATED.includes(place);
   const openFolders = new Set(); // ids. They stay open while a page is read, and when coming back.
   const rowsOf = new Map(); // what is drawn inside each folder, by id
+  let isDeletedOpen = false;
   let listScroll = 0;
   let isList = true;
   let visits = 0;
@@ -59,7 +62,7 @@ export function writingPlace(place, title) {
   function folderOf(item) {
     const above = new Set([item.id]);
     for (let id = item.folder; id; id = folders.get(id).folder) {
-      if (above.has(id) || folders.get(id)?.place !== place) return null;
+      if (above.has(id) || folders.get(id)?.place !== place || folders.get(id).deleted) return null;
       above.add(id);
     }
     return item.folder || null;
@@ -76,7 +79,7 @@ export function writingPlace(place, title) {
 
   // Everything directly in a folder, or at the top, in order.
   function inFolder(folder) {
-    const items = [...folders.values(), ...writings.values()].filter((item) => item.place === place && folderOf(item) === folder);
+    const items = [...folders.values(), ...writings.values()].filter((item) => item.place === place && !item.deleted && folderOf(item) === folder);
     if (isDated) items.reverse(); // made in the same second: the newest first
     return items.sort((a, b) => positionOf(a) - positionOf(b));
   }
@@ -141,7 +144,7 @@ export function writingPlace(place, title) {
       for (const button of buttons) button.setAttribute('aria-expanded', 'false');
     }
 
-    list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-4' }, ...buttons), where, contents(null));
+    list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-4' }, ...buttons), where, contents(null), ...recentlyDeleted());
   }
 
   const itemOf = (row) => writings.get(row.dataset.row) ?? folders.get(row.dataset.row);
@@ -202,7 +205,7 @@ export function writingPlace(place, title) {
     input.focus();
   }
 
-  // Held and let go: the name can be changed right where it is, with Delete under it.
+  // Held and let go: the name can be changed right where it is, with Delete under it (into Recently Deleted).
   function rename(row) {
     const item = itemOf(row);
     const before = isPage(item) ? nameOf(item) : item.name;
@@ -213,7 +216,7 @@ export function writingPlace(place, title) {
         mousedown: (event) => event.preventDefault(), // keeps the name open until the tap is done
         click: () => {
           isDone = true;
-          askToDelete(item, editor, finish);
+          putInDeleted(item);
         },
       },
     }, 'Delete');
@@ -237,18 +240,39 @@ export function writingPlace(place, title) {
     input.focus();
   }
 
-  function askToDelete(item, editor, keep) {
-    const all = isPage(item) ? [item] : [item, ...everythingIn(item.id)];
-    const pages = all.filter(isPage).length;
-    const what = isPage(item) ? 'this page' : `this folder${pages ? ` and the ${pages === 1 ? 'page' : `${pages} pages`} in it` : ''}`;
-    editor.replaceChildren(
-      el('p', { class: 'py-3' }, `Delete ${what}? This can’t be undone.`),
-      el('div', { class: 'flex gap-x-2' },
-        el('button', { type: 'button', class: 'glass', on: { click: () => deleteAll(all) } }, 'Delete'),
-        el('button', { type: 'button', class: 'glass', on: { click: keep } }, 'Keep')));
+  // Deleting puts something, and everything in it, in Recently Deleted. Together they have the same time.
+  function putInDeleted(item) {
+    const deleted = Date.now();
+    for (const each of isPage(item) ? [item] : [item, ...everythingIn(item.id)]) {
+      each.deleted = deleted;
+      save(each);
+    }
+    redraw();
   }
 
-  async function deleteAll(items) {
+  const allDeleted = () => [...folders.values(), ...writings.values()].filter((item) => item.place === place && item.deleted);
+  const wasDeletedInside = (item, folder) => item.folder === folder?.id && item.deleted === folder?.deleted;
+
+  // Something deleted, and what was deleted along with it because it was inside.
+  function withInside(item) {
+    const found = [item];
+    for (const folder of found) { // grows as it goes
+      if (!isPage(folder)) found.push(...allDeleted().filter((other) => wasDeletedInside(other, folder) && !found.includes(other)));
+    }
+    return found;
+  }
+
+  function putBack(item) {
+    for (const each of withInside(item)) {
+      delete each.deleted;
+      save(each);
+    }
+    item.folder = folderOf(item); // the top, if its folder is gone
+    save(item);
+    redraw();
+  }
+
+  async function deleteForever(items) {
     try {
       await remove(items);
       say('');
@@ -256,7 +280,57 @@ export function writingPlace(place, title) {
       console.error(error);
       say('That could not be deleted. Try again.');
     }
-    if (isList) drawList();
+    if (isList && !main.hidden) redraw();
+  }
+
+  // At the end of the list, and only there when something was deleted.
+  function recentlyDeleted() {
+    const items = allDeleted().filter((item) => !wasDeletedInside(item, folders.get(item.folder))).sort((a, b) => b.deleted - a.deleted);
+    if (!items.length) return [];
+    const inside = el('div', { class: 'pl-5' }, el('p', { class: 'pt-3 text-[.8em] text-muted' }, `Kept for ${KEPT_DAYS} days.`), ...items.map(deletedRow));
+    const name = el('button', { type: 'button', class: 'folder mt-10 text-muted' }, el('span', { class: 'truncate' }, 'Recently Deleted'), el('span', {}, String(items.length)));
+    const open = (isOpen) => {
+      isDeletedOpen = isOpen;
+      inside.hidden = !isOpen;
+      name.setAttribute('aria-expanded', String(isOpen));
+    };
+    name.addEventListener('click', () => open(inside.hidden));
+    open(isDeletedOpen);
+    return [el('div', {}, name, inside)];
+  }
+
+  // Tapping one shows what can be done with it.
+  function deletedRow(item) {
+    const all = withInside(item);
+    const pages = all.filter(isPage).length;
+    const days = Math.max(1, Math.ceil(KEPT_DAYS - (Date.now() - item.deleted) / DAY_MS));
+    const choices = el('div', { class: 'pb-4', hidden: '' });
+    const button = (label, click) => el('button', { type: 'button', class: 'glass', on: { click } }, label);
+    const showChoices = () => choices.replaceChildren(el('div', { class: 'flex gap-x-2' }, button('Put Back', () => putBack(item)), button('Delete Forever', ask)));
+    function ask() {
+      const what = isPage(item) ? 'this page' : `this folder${pages ? ` and the ${pages === 1 ? 'page' : `${pages} pages`} in it` : ''}`;
+      choices.replaceChildren(el('p', { class: 'pb-3' }, `Delete ${what} forever? This can’t be undone.`),
+        el('div', { class: 'flex gap-x-2' }, button('Delete Forever', () => deleteForever(all)), button('Keep', showChoices)));
+    }
+    showChoices();
+    return el('div', {}, el('button', {
+      type: 'button', class: 'menu-item',
+      on: {
+        click: () => {
+          choices.hidden = !choices.hidden;
+        },
+      },
+    }, el('span', { class: 'min-w-0 py-1.5' },
+      el('span', { class: 'block truncate' }, isPage(item) ? nameOf(item) : item.name),
+      el('span', { class: 'block text-[.8em] text-muted' },
+        `${isPage(item) ? '' : `Folder, ${pages} ${pages === 1 ? 'page' : 'pages'}. `}${days} ${days === 1 ? 'day' : 'days'} left`))), choices);
+  }
+
+  // Draws the list again without moving it.
+  function redraw() {
+    const { scrollTop } = main;
+    drawList();
+    main.scrollTop = scrollTop;
   }
 
   // Dragged somewhere else. where: before, after, first (in an open folder), in (a folder) or end (of the whole list).
@@ -290,9 +364,7 @@ export function writingPlace(place, title) {
       }
     }
     save(item);
-    const { scrollTop } = main;
-    drawList();
-    main.scrollTop = scrollTop;
+    redraw();
   }
 
   // A new page is typed on the same way as the one last written on here. It is saved once it has words.
@@ -342,9 +414,11 @@ export function writingPlace(place, title) {
       say('Your writing could not be opened. Close the app fully and open it again.');
       return;
     }
+    const old = allDeleted().filter((item) => Date.now() - item.deleted > KEPT_DAYS * DAY_MS);
+    if (old.length) deleteForever(old);
     if (visit !== visits || main.hidden) return;
     const record = writings.get(id);
-    if (record?.place === place) {
+    if (record?.place === place && !record.deleted) {
       showPage(record);
     } else {
       showList();

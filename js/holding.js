@@ -77,7 +77,7 @@ export function holdable(list, scroller, { held, dropped }) {
     const target = rows.find((other) => at.y < other.getBoundingClientRect().bottom);
     if (!target) {
       drop = { where: 'end' };
-      showLine(list.getBoundingClientRect(), list.getBoundingClientRect().bottom);
+      showLine(list.getBoundingClientRect(), rows.at(-1).getBoundingClientRect().bottom);
       return;
     }
     const box = target.getBoundingClientRect();

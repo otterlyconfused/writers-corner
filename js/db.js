@@ -18,6 +18,7 @@
 //
 // Both can also have
 //   order    where it is among the things around it, lowest first (js/place.js). Only once it was dragged somewhere.
+//   deleted  when it was put in Recently Deleted, in milliseconds. What is inside a deleted folder has the same time.
 //
 // localStorage "drafts": records not yet saved when the app was left. They are saved the next time it opens.
 // A change to this format needs a new version and a migration that keeps everything, and old backups must still restore.

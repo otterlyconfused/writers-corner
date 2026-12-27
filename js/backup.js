@@ -36,12 +36,12 @@ function check(record, words) {
   if (!isGood) throw new Error('Not a page or folder');
   const { id, place, created, changed, text } = record;
   const folder = typeof record.folder === 'string' ? record.folder : null;
-  const order = Number.isFinite(record.order) ? { order: record.order } : {};
-  if (words === 'name') return { id, place, folder, created, changed, name: record.name, ...order };
+  const extra = Object.fromEntries(['order', 'deleted'].filter((key) => Number.isFinite(record[key])).map((key) => [key, record[key]]));
+  if (words === 'name') return { id, place, folder, created, changed, name: record.name, ...extra };
   const spots = (Array.isArray(record.spots) ? record.spots : [])
     .filter((spot) => Number.isFinite(spot?.x) && Number.isFinite(spot.y) && typeof spot.text === 'string')
     .map((spot) => ({ x: spot.x, y: spot.y, text: spot.text }));
-  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, ...order };
+  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, ...extra };
 }
 
 // Nothing on the phone is replaced. If a page is different now, the one in the backup is added next to it.
@@ -62,6 +62,13 @@ async function restore(file) {
   try {
     await load();
     const missing = [];
+    // In Recently Deleted here, but not when the backup was made: it comes back.
+    const undelete = (records, current) => records.filter((record) => !record.deleted && current.get(record.id)?.deleted)
+      .map(({ id }) => {
+        const { deleted, ...kept } = current.get(id);
+        return kept;
+      });
+    const back = [...undelete(data.folders, folders), ...undelete(data.writings, writings)];
     for (const record of data.writings) {
       const current = writings.get(record.id);
       const copy = { ...record, id: `${record.id}@${record.changed}` };
@@ -71,9 +78,11 @@ async function restore(file) {
       }
     }
     const missingFolders = data.folders.filter(({ id }) => !folders.has(id));
-    await add([...missingFolders, ...missing]);
+    await add([...missingFolders, ...missing, ...back]);
+    const restoredAll = [...missingFolders, ...missing, ...back].filter((record) => !record.deleted);
+    const restoredPages = restoredAll.filter((record) => 'text' in record).length;
     restoreSettings(data.settings);
-    const restored = [...count(missing.length, 'page'), ...count(missingFolders.length, 'folder')];
+    const restored = [...count(restoredPages, 'page'), ...count(restoredAll.length - restoredPages, 'folder')];
     message.textContent = restored.length ? `Restored ${restored.join(' and ')}.` : 'Everything in that backup is already here.';
   } catch (error) {
     console.error(error);
