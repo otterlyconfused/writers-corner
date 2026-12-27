@@ -215,6 +215,10 @@ export function writingPlace(place, title) {
 
   // Under a note that was swiped. It goes in Recently Deleted.
   function askToDelete(row) {
+    if (askForever.has(row)) { // it is in Recently Deleted already
+      askForever.get(row)();
+      return;
+    }
     list.querySelector('.ask-delete')?.remove();
     const button = (label, click) => el('button', { type: 'button', class: 'glass', on: { click } }, label);
     const question = el('div', { class: 'ask-delete pb-4', role: 'group', hidden: '' }, el('p', { class: 'pb-3' }, 'Delete this page?'),
@@ -418,7 +422,21 @@ export function writingPlace(place, title) {
   function recentlyDeleted() {
     const items = allDeleted().filter((item) => !wasDeletedInside(item, folders.get(item.folder))).sort((a, b) => b.deleted - a.deleted);
     if (!items.length) return [];
-    const inside = el('div', { class: 'pl-5' }, el('p', { class: 'pt-3 text-[.8em] text-muted' }, `Kept for ${KEPT_DAYS} days.`), ...items.map(deletedRow));
+    const button = (label, click) => el('button', { type: 'button', class: 'glass', on: { click } }, label);
+    // Everything that is in it now, and only what the question counted.
+    const askAll = () => {
+      const all = [...new Set(items.flatMap(withInside))];
+      const pages = all.filter(isPage).length;
+      const others = all.length - pages;
+      const what = [pages && `${pages} ${pages === 1 ? 'page' : 'pages'}`, others && `${others} ${others === 1 ? 'folder' : 'folders'}`].filter(Boolean).join(' and ');
+      question.replaceChildren(el('p', { class: 'pb-3' }, `Delete ${what} forever? This can’t be undone.`),
+        el('div', { class: 'flex gap-x-2' }, button('Delete Forever', () => deleteForever(all)), button('Keep', () => reveal(question, false))));
+      reveal(question, true);
+    };
+    const question = el('div', { class: 'pb-4', hidden: '' });
+    const inside = el('div', { class: 'pl-5' },
+      el('div', { class: 'flex items-center justify-between gap-4 pt-3 pb-2' }, el('p', { class: 'text-[.8em] text-muted' }, `Kept for ${KEPT_DAYS} days.`), button('Clear All', askAll)),
+      question, ...items.map(deletedRow));
     const name = el('button', { type: 'button', class: 'folder mt-10 text-muted' }, el('span', { class: 'truncate' }, 'Recently Deleted'), el('span', {}, String(items.length)));
     const open = (isOpen, isSmooth = false) => {
       isDeletedOpen = isOpen;
@@ -430,7 +448,8 @@ export function writingPlace(place, title) {
     return [el('div', {}, name, inside)];
   }
 
-  // Tapping one shows what can be done with it.
+  // Tapping one shows what can be done with it. Swiping it asks to delete it forever.
+  const askForever = new WeakMap(); // the question of each row
   function deletedRow(item) {
     const all = withInside(item);
     const pages = all.filter(isPage).length;
@@ -445,8 +464,8 @@ export function writingPlace(place, title) {
         el('div', { class: 'flex gap-x-2' }, button('Delete Forever', () => deleteForever(all)), button('Keep', showChoices)));
     }
     showChoices();
-    return el('div', {}, el('button', {
-      type: 'button', class: 'menu-item',
+    const row = el('button', {
+      type: 'button', class: 'menu-item', 'data-swipe': item.id,
       on: {
         click: () => {
           reveal(choices, isChoosing = !isChoosing);
@@ -455,7 +474,12 @@ export function writingPlace(place, title) {
     }, el('span', { class: 'min-w-0 py-1.5' },
       el('span', { class: 'block truncate' }, isPage(item) ? nameOf(item) : item.name),
       el('span', { class: 'block text-[.8em] text-muted' },
-        `${isPage(item) ? '' : `Folder, ${pages} ${pages === 1 ? 'page' : 'pages'}. `}${days} ${days === 1 ? 'day' : 'days'} left`))), choices);
+        `${isPage(item) ? '' : `Folder, ${pages} ${pages === 1 ? 'page' : 'pages'}. `}${days} ${days === 1 ? 'day' : 'days'} left`)));
+    askForever.set(row, () => {
+      ask();
+      reveal(choices, isChoosing = true);
+    });
+    return el('div', {}, row, choices);
   }
 
   // Draws the list again without moving it.
