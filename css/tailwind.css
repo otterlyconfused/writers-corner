@@ -108,11 +108,63 @@
 
 /* A page. Its words scroll over the still background, and fade out before they reach the clock. */
 @utility page {
-  height: 100dvh;
+  height: var(--view, 100dvh); /* what the keyboard leaves free (js/pages.js) */
   overflow-y: auto;
   scrollbar-width: none;
   padding: calc(var(--safe-top) + 1rem) 1.5rem calc(var(--safe-bottom) + 1rem);
   mask-image: linear-gradient(transparent calc(var(--safe-top) - 13px), #000 calc(var(--safe-top) + 7px));
+}
+
+/* The space to write in. It has no box: words go straight onto the background. It reaches both edges of the screen,
+   and everything in it is a plain text field. */
+@utility space {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 60dvh;
+  margin-inline: -1.5rem;
+  line-height: var(--lines);
+
+  & textarea {
+    display: block;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+
+    &::placeholder {
+      color: var(--color-muted);
+      opacity: 1;
+    }
+  }
+
+  &[data-mode="paragraphs"] {
+    padding-inline: 1.5rem;
+
+    & textarea {
+      width: 100%;
+      min-height: 60dvh;
+    }
+  }
+
+  &[data-mode="anywhere"] {
+    cursor: text;
+
+    & textarea {
+      position: absolute;
+      min-width: 3rem;
+    }
+  }
+
+  & > p {
+    position: absolute;
+    inset: 0 1.5rem auto;
+    color: var(--color-muted);
+    pointer-events: none;
+  }
 }
 
 /* A name with a little arrow that flips when it is open. */

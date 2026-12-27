@@ -13,3 +13,17 @@ export function arrow() {
   template.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
   return template.content.firstChild;
 }
+
+// A name with an arrow that opens and closes what is under it. Any number can be open.
+let made = 0;
+export function dropDown(name, content) {
+  content.id = `drop-down-${made += 1}`;
+  content.hidden = true;
+  const button = el('button', { type: 'button', class: 'drop-down', 'aria-expanded': 'false', 'aria-controls': content.id }, name, arrow());
+  const open = (isOpen) => {
+    content.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+  };
+  button.addEventListener('click', () => open(content.hidden));
+  return { open, nodes: [button, content] };
+}

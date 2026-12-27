@@ -4,7 +4,7 @@
 // Anything not changed on a page follows the main Settings. Choices are kept by name, so a shade can be adjusted later.
 // localStorage "looks": the finished styles, as { app: css, journaling: css, … }. index.html applies the right one
 // before anything is drawn.
-import { arrow, el } from './dom.js';
+import { dropDown, el } from './dom.js';
 
 const DEFAULTS = {
   background: 'Beige', texture: 'Linen', ink: 'Black', font: 'Open Sans', size: 18, thickness: 'Light', lines: 'Normal', letters: 'Normal',
@@ -163,8 +163,19 @@ export function wear(place) {
   document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(place).background].color;
 }
 
+// For backups. A look already chosen on this phone is never replaced.
+export const currentSettings = () => ({ app, pages });
+export function restoreSettings(backup) {
+  if (!backup || localStorage.getItem('settings')) return;
+  Object.assign(app, known(backup.app));
+  for (const [place, choices] of Object.entries(backup.pages ?? {})) pages[place] = known(choices);
+  store();
+  wear('app');
+}
+
 // The list of settings for a place. Returns its element, and a function that gets it ready to be shown.
-export function settingsList(place) {
+// before and after: more drop-downs for the list. changed: called when the look of the place changes.
+export function settingsList(place, { before = [], after = [], changed = () => {} } = {}) {
   const buttons = []; // every choice in the list, as { key, name, button }
 
   function choose(key, value) {
@@ -177,6 +188,7 @@ export function settingsList(place) {
     wear(place);
     mark();
     store();
+    changed();
   }
 
   function choice(key, name, className, look, ...inside) {
@@ -215,16 +227,12 @@ export function settingsList(place) {
     'Character Spacing': () => [bubbles('letters', (name) => `letter-spacing: ${LETTERS[name]}`)],
   };
 
-  const sections = Object.entries(SECTIONS).map(([name, choices], i) => {
-    const content = el('div', { id: `${place}-setting-${i}`, class: 'pt-0.5 pb-5', hidden: '' }, ...choices());
-    const button = el('button', { type: 'button', class: 'drop-down', 'aria-expanded': 'false', 'aria-controls': content.id }, name, arrow());
-    const open = (isOpen) => {
-      content.hidden = !isOpen;
-      button.setAttribute('aria-expanded', String(isOpen));
-    };
-    button.addEventListener('click', () => open(content.hidden));
-    return { open, nodes: [button, content] };
-  });
+  const sections = [
+    ...before,
+    ...Object.entries(SECTIONS).map(([name, choices]) => dropDown(name, el('div', { class: 'pt-0.5 pb-5' }, ...choices()))),
+    ...after,
+  ];
+
   // Goes back to following the main Settings. Only shown on a page where something was changed.
   const reset = el('button', {
     type: 'button', class: 'glass my-4',

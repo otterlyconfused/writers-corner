@@ -2,7 +2,7 @@
 
 A private writing app that runs on iPhone as a Home Screen web app. It is for journaling, and just as much for planning and writing short stories and books, so plan for long pieces of writing and not only short entries.
 
-**Status:** the home page shows the app's name and, under it, Menu (`js/menu.js`), which drops down with exactly five items: Journaling, Rant Space, Writing Projects, Writing Notes and Settings. Settings (`js/settings.js`) changes how the whole app looks: background, texture (linen, painted wall or off), text color, font, text size, thickness, line spacing and character spacing. Choices apply as soon as they are tapped and are remembered. Each of the four writing pages (`js/pages.js`) has a Page Settings button with all the same choices, which change only that page; anything not changed there follows the main Settings, and Use Main Settings undoes the page's changes. The writing pages have nowhere to write yet, and no writing can be saved. The app works offline. Still to decide: its icon, the lettering of its name, what else the home page shows, and what each writing page is like. More fonts will be added. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
+**Status:** the home page shows the app's name and, under it, Menu (`js/menu.js`), which drops down with exactly five items: Journaling, Rant Space, Writing Projects, Writing Notes and Settings. Settings (`js/settings.js`) changes how the whole app looks: background, texture (linen, painted wall or off), text color, font, text size, thickness, line spacing and character spacing. Choices apply as soon as they are tapped and are remembered. Each of the four writing pages (`js/pages.js`) has a Page Settings button with all the same choices, which change only that page; anything not changed there follows the main Settings, and Use Main Settings undoes the page's changes. Each writing page has a space to write in (`js/writing.js`), with a Typing choice at the top of its Page Settings: Paragraphs (normal typing) or Type Anywhere (a tap on any empty spot, right up to the edge, starts a paragraph there). Changing it keeps every word. Writing is saved as it is typed (`js/db.js`). Backup, at the end of Settings (`js/backup.js`), saves everything to a file and restores it. For now each place has one page; the Pages drop-down appears only when a restored backup added another. Still to come: starting a new page, and stories and books in Writing Projects. The app works offline. Still to decide: its icon, the lettering of its name, what else the home page shows, and what each writing page is like. More fonts will be added. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -61,17 +61,16 @@ Rules:
 
 ## App data
 
-Only the look is stored so far, in `localStorage` (described at the top of `js/settings.js`). Include it in backups when they are built. Writing will exist only on the phone, in IndexedDB. There is no server copy, so losing data is the worst bug this app can have.
+Writing exists only on the phone, in IndexedDB (described at the top of `js/db.js`). The look is in `localStorage` (described at the top of `js/settings.js`). There is no server copy, so losing data is the worst bug this app can have.
 
 - Nothing personal leaves the phone: no analytics, trackers or outside requests.
-- Describe the data format at the top of the file that opens the database (`js/db.js`).
+- Keep the description of the data format at the top of `js/db.js` up to date.
 - Once there are real entries, every IndexedDB schema change needs a version bump and a migration that keeps existing data. Never delete or recreate a store to fix a problem.
-- Call `navigator.storage.persist()` when storage is first used.
-- Build a backup, and a way to restore it, along with the first thing that is saved. Every new kind of data must be included in both, and older backups must keep importing.
+- Restoring never replaces or removes anything: a page that is different now is added next to it. Every new kind of data must be included in both, and older backups must keep importing.
 - Deleting the Home Screen icon deletes the data, and Safari's data is separate from the Home Screen app's. Never suggest removing and re-adding the app without a backup first.
 - Once the app is published, don't change the live URL or rename the repo, because the data is tied to that address.
 - Store timestamps in a way that keeps the local date and time of the entry, so travel and clock changes don't move entries to another day.
-- Keep an unsaved draft, so closing the app never loses what was being written.
+- Unsaved changes are kept as drafts in `localStorage` when the app is left, so closing it never loses what was being written. If saving fails, the page says so.
 - The phone comes first. Writing on a computer too is wanted later, so give everything saved a permanent unique ID and a last-changed time, which syncing would need. Don't build syncing or accounts until asked.
 
 ## iPhone limits
