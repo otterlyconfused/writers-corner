@@ -115,11 +115,11 @@
   mask-image: linear-gradient(transparent calc(var(--safe-top) - 13px), #000 calc(var(--safe-top) + 7px));
 }
 
-/* The app's name, drawn as one joined line of handwriting. It takes the text color, and grows with the text size. */
+/* The app's name, drawn as joined handwriting. It takes the text color, and grows with the text size. */
 @utility title {
-  width: 14.2em;
+  width: 14.6em;
   max-width: 100%;
-  aspect-ratio: 5555 / 840;
+  aspect-ratio: 5712 / 840;
   background: currentColor;
   mask: url("../images/title.svg") center / contain no-repeat;
 }

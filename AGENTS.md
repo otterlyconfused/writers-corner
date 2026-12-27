@@ -45,7 +45,7 @@ Plain HTML and JavaScript modules, styled with Tailwind CSS v4. There is no pack
 - `css/styles.css`: generated. Never edit it by hand.
 - `scripts/build-css.sh`: builds the CSS. It downloads Tailwind into the gitignored `.tools/` folder the first time.
 - `images/linen.webp`: the beige linen, drawn thread by thread by `scripts/make-linen.py`. `images/linen-light.webp` and `images/linen-dark.webp` are its threads on their own, for every other color, made by `scripts/match-linen.py`, which also works out how strong they must be. The scripts need Python with numpy and Pillow, and only to redraw the linen.
-- `images/title.svg`: the app's name, drawn from the outlines of the Sacramento font (SIL Open Font License) with every letter joined, even through the apostrophe and between the words. The home page uses it as a mask, so it takes the text color.
+- `images/title.svg`: the app's name, drawn from the outlines of the Sacramento font (SIL Open Font License) with joins added at the apostrophe. The home page uses it as a mask, so it takes the text color.
 - `vendor/open-sans/`, `vendor/noto-serif/`: the fonts, with their licenses. Optima comes with the iPhone.
 - `sw.js`: offline support. Add every new app file to `APP_FILES`, or it may be missing offline.
 - `manifest.webmanifest`: Home Screen name. There is no icon yet; add `icons/` and list them here and in `index.html` when it is chosen.
@@ -81,7 +81,7 @@ Writing exists only on the phone, in IndexedDB (described at the top of `js/db.j
 
 ## Design basics
 
-The app starts as very faded beige that looks like real woven linen, with black Open Sans Light text. The weave shows equally on every color. The app's name is thin handwriting drawn as one unbroken line, in the text color. Design the rest with the user. Don't bring in the look, wording or features of any other app unless asked. Record choices here as they are made.
+The app starts as very faded beige that looks like real woven linen, with black Open Sans Light text. The weave shows equally on every color. The app's name is thin handwriting in the text color. The small letters of each word are joined, even through the apostrophe. The W and the C stand on their own, and the two words are never joined. Design the rest with the user. Don't bring in the look, wording or features of any other app unless asked. Record choices here as they are made.
 
 Chosen so far:
 
