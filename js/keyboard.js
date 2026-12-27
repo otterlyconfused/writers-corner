@@ -5,7 +5,7 @@ const STILL = 10; // a finger is never perfectly still
 const FIELDS = 'textarea, [contenteditable], input:not([type="range"], [type="file"])';
 const BUTTONS = 'button, a, input, .photo';
 const ROWS = '[data-row], [data-swipe], .folder'; // not buttons here, or closing the keyboard would open a page
-const STAYS = '.words-menu, .photo-choices'; // these are for the words or photo that is being worked on
+const STAYS = '.words-menu, .quick, .photo-choices'; // these are for the words or photo that is being worked on
 
 let typing; // the field with the keyboard, when something is touched
 let start;

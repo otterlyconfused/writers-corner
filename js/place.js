@@ -57,19 +57,28 @@ export function writingPlace(place, title) {
   } });
   settings.element.id = `${place}-settings`;
   const button = el('button', { type: 'button', class: 'glass', 'aria-controls': settings.element.id }, 'Page Settings');
+  let readAt = 0; // how far the page was scrolled when Page Settings was opened. It goes back there.
   function openSettings(isOpen, isSmooth = false) {
+    const wasOpen = button.getAttribute('aria-expanded') === 'true';
     if (isOpen) {
+      readAt = main.scrollTop;
       settings.show();
       writing.letGo();
-    }
-    reveal(settings.element, isOpen, isSmooth);
+      main.scrollTop = 0;
+    } else if (wasOpen) writing.forget();
+    const goesBack = !isOpen && isSmooth && wasOpen && readAt > 0;
+    reveal(settings.element, isOpen, isSmooth && !goesBack);
     button.setAttribute('aria-expanded', String(isOpen));
+    if (goesBack) main.scrollTop = readAt;
   }
   button.addEventListener('pointerdown', writing.hold);
   button.addEventListener('click', () => openSettings(button.getAttribute('aria-expanded') !== 'true', true));
 
-  const topRow = el('div', { class: 'flex items-center justify-between' }, back, el('div', { class: 'flex items-center gap-3' }, writing.plus, button));
+  const topButtons = el('div', { class: 'flex shrink-0 items-center gap-3 whitespace-nowrap' }, writing.plus, button);
+  const topRow = el('div', { class: 'flex flex-wrap items-center justify-between' }, back, topButtons, writing.quick);
   const grid = hasGrid && tileGrid({ place, title, scroller: main, inFolder, pagesIn, putAt });
+  // On an open page this stays at the top, and the words go out of sight under it (.stays in css/tailwind.css).
+  main.addEventListener('scroll', () => topRow.toggleAttribute('data-over', main.scrollTop > 0), { passive: true });
   main.append(topRow, heading, writing.title, settings.element, problem, list, ...(grid ? [grid.element] : []), ...writing.nodes);
 
   function say(words) {
@@ -186,13 +195,17 @@ export function writingPlace(place, title) {
     list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-4' }, ...buttons), where, contents(null), ...recentlyDeleted());
   }
 
-  // The buttons of Writing Notes stay on one line: their words get smaller until they fit, whatever the font and size.
+  // The buttons at the top, and those of Writing Notes, stay on one line: their words get smaller until they fit, whatever
+  // the font and size.
   function fitLine() {
+    if (main.hidden) return;
+    const shrink = (line, isTooWide) => {
+      line.style.fontSize = '';
+      for (let size = 0.98; isTooWide() && size > 0.3; size -= 0.02) line.style.fontSize = `${size}em`;
+    };
+    if (!topRow.hidden) shrink(topButtons, () => topButtons.getBoundingClientRect().left < back.getBoundingClientRect().right || topButtons.getBoundingClientRect().right > topRow.getBoundingClientRect().right + 0.5);
     const line = list.querySelector('.one-line');
-    if (!line || main.hidden || list.hidden) return;
-    const isTooWide = () => line.lastElementChild.getBoundingClientRect().right > line.getBoundingClientRect().right + 0.5;
-    line.style.fontSize = '';
-    for (let size = 0.98; isTooWide() && size > 0.3; size -= 0.02) line.style.fontSize = `${size}em`;
+    if (line && !list.hidden) shrink(line, () => line.lastElementChild.getBoundingClientRect().right > line.getBoundingClientRect().right + 0.5);
   }
   document.fonts.addEventListener('loadingdone', fitLine);
 
@@ -529,10 +542,13 @@ export function writingPlace(place, title) {
     for (const { nodes } of writing.settings) nodes[0].hidden = false;
     back.href = lastList;
     main.scrollTop = 0;
+    topRow.classList.add('stays');
     writing.open(record);
+    fitLine();
   }
 
   function closePage() {
+    topRow.classList.remove('stays');
     openSettings(false);
     writing.close();
     for (const { open, nodes } of writing.settings) {

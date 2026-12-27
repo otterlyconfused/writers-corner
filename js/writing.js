@@ -108,9 +108,8 @@ export function writingSpace(page, isDated, isAnywhere) {
   });
   const problem = el('p', { role: 'status', class: 'mb-4', hidden: '' }, 'That photo couldn’t be added.');
   const picker = el('input', { type: 'file', accept: 'image/*', multiple: '', hidden: '' });
-  const plus = el('button', { type: 'button', class: 'glass photo-plus', 'aria-label': 'Add Photo', on: { click: () => picker.click() } });
-  plus.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 1.500v13M1.500 8h13"/></svg>';
-  const words = wordsMenu({ look: lookNow, selected: () => (latest ? latest.box.value.slice(latest.from, latest.to) : ''), choose, place: () => writing.place });
+  const plus = el('button', { type: 'button', class: 'glass photo-plus', on: { click: () => picker.click() } }, 'Add Photo');
+  const words = wordsMenu({ look: lookNow, selected: () => (latest ? latest.box.value.slice(latest.from, latest.to) : ''), choose, place: () => writing.place, hold: () => hold() });
   picker.addEventListener('change', async () => {
     const files = [...picker.files];
     const record = writing;
@@ -142,22 +141,51 @@ export function writingSpace(page, isDated, isAnywhere) {
   }
   document.addEventListener('selectionchange', seeSelection);
 
+  const typedIn = () => boxes().find((box) => box.contains(document.activeElement));
+  // Words are only remembered as selected while Page Settings is open.
+  function unselect() {
+    if (latest) latest = { ...latest, from: latest.to };
+  }
+  space.addEventListener('focusout', unselect);
+
   function lookNow() {
     if (latest && !latest.box.isConnected) latest = undefined;
+    const box = typedIn();
+    if (box && latest?.from === latest?.to) return { ...(box.look?.() ?? {}), ...nextLook };
     return { ...(latest?.box.lookAt?.(latest.from, latest.to) ?? {}), ...nextLook };
   }
 
   // Gives the selected words another font, size or thickness, or the next ones, wherever they are typed.
   function choose(change) {
+    latest = held ?? latest;
+    held = undefined;
     if (latest && !latest.box.isConnected) latest = undefined;
+    const isTyping = Boolean(latest && typedIn() === latest.box);
+    const { from, to } = latest ?? {};
     if (!isFlowing) {
       isFlowing = true;
       if (boxes().length) makeFlowing();
     }
     isMixed = true;
-    if (latest && latest.from < latest.to) latest.box.setLook(change, latest);
-    else nextLook = { ...nextLook, ...change };
+    if (from < to) {
+      latest = { box: latest.box, from, to };
+      if (isTyping) focusOn(latest);
+      latest.box.setLook(change, latest);
+    } else if (isTyping) { // at the cursor, and the keyboard stays open
+      focusOn({ box: latest.box, from, to });
+      if (Object.keys(nextLook).length) nextLook = { ...nextLook, ...change };
+      latest.box.setLook(change);
+    } else nextLook = { ...nextLook, ...change };
     words.update();
+  }
+
+  // Makes sure the cursor is still there, because the text field may be a new one. A cursor that is there isn't moved, or a
+  // look that was just picked for the next words would be lost.
+  function focusOn({ box, from, to }) {
+    if (typedIn() !== box) box.focus({ preventScroll: true });
+    const now = box.selected();
+    if (now?.from !== from || now.to !== to) box.select(from, to);
+    latest = { box, from, to };
   }
 
   // The next words get their look where the writer taps to type them.
@@ -180,9 +208,10 @@ export function writingSpace(page, isDated, isAnywhere) {
   }
   function letGo() {
     if (!held) seeSelection();
-    latest = held ?? latest;
+    const selected = held ?? latest;
     held = undefined;
     if (space.contains(document.activeElement) || document.activeElement === title) document.activeElement.blur();
+    latest = selected;
     if (writing) words.update();
   }
 
@@ -412,6 +441,7 @@ export function writingSpace(page, isDated, isAnywhere) {
     date.hidden = !isShown || !isDated;
     space.hidden = !isShown;
     plus.hidden = !isShown;
+    words.quick.hidden = !isShown;
     problem.hidden = true;
   }
 
@@ -439,5 +469,11 @@ export function writingSpace(page, isDated, isAnywhere) {
   }
   document.fonts.addEventListener('loadingdone', refit);
 
-  return { title, plus, nodes: [problem, date, space, picker], settings: [words], hold, letGo, open, close, focus, refit };
+  // Page Settings closed.
+  function forget() {
+    unselect();
+    if (writing) words.update();
+  }
+
+  return { title, plus, quick: words.quick, forget, nodes: [problem, date, space, picker], settings: [words], hold, letGo, open, close, focus, refit };
 }

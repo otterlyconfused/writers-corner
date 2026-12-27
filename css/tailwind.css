@@ -587,16 +587,67 @@
   }
 }
 
-/* Outside the layer, or the glass utility would win. */
-.photo-plus {
+/* A small round button with one letter or sign. Outside the layer, or the glass utility would win. */
+.step {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: 32px;
+  height: 32px;
   padding: 0;
+  font-size: 15px;
+}
+
+/* Bold, italics, underline and size, at the top of an open page (js/words.js). */
+.quick {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding-top: 3px;
 
   &[hidden] {
     display: none;
+  }
+}
+
+/* The buttons at the top of an open page stay there. While the page is scrolled, they have the background on it, exactly where
+   the background is, so the words go out of sight under them. */
+.page:has(> .stays) {
+  padding-top: 0; /* or words show above them */
+  scroll-padding-top: 7rem;
+}
+
+@layer components {
+  .stays {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin-inline: -1.5rem;
+    padding: 1rem 1.5rem 0.75rem;
+
+    &[data-over] {
+      background: var(--color-surface) var(--texture, url("../images/linen.webp")) 0 calc(-1 * var(--safe-top)) / var(--tile, 400px 400px);
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: 0 calc(-1 * var(--safe-top)) / 400px 400px;
+      }
+
+      &::before {
+        background-image: url("../images/linen-light.webp");
+        opacity: var(--threads-light, 0);
+      }
+
+      &::after {
+        background-image: url("../images/linen-dark.webp");
+        opacity: var(--threads-dark, 0);
+      }
+    }
   }
 }
 
@@ -629,14 +680,6 @@
 
   & .glass {
     font-size: 15px;
-  }
-
-  & .step {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
   }
 
   & output {

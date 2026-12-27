@@ -107,7 +107,7 @@ export function flowingField(label, words, styles, styleOf) {
     const raised = raisedIn(text);
     const span = (part, look, isRaised) => {
       const inside = isRaised ? el('sup', {}, part) : document.createTextNode(part);
-      return Object.keys(look).length ? el('span', { 'data-look': JSON.stringify(look), style: styleOf(look) }, inside) : inside;
+      return Object.keys(look).length || part === BLANK ? el('span', { 'data-look': JSON.stringify(look), style: styleOf(look) }, inside) : inside;
     };
     const edges = [...new Set([0, text.length, ...(next ? [next.at] : []), ...[...list, ...raised].flatMap(({ from, to }) => [from, to])])].sort((a, b) => a - b);
     const nodes = [];
