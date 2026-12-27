@@ -178,10 +178,17 @@ const saved = read();
 const app = { ...DEFAULTS, ...known(saved?.app) };
 const pages = Object.fromEntries(Object.entries(saved?.pages ?? {}).map(([place, choices]) => [place, known(choices)]));
 
-// Every choice for a place: 'app', or the name of a page.
-export function settingsFor(place) {
-  const settings = { ...app, ...pages[place] };
-  settings.ink = inkFor(pages[place]?.ink ? pages[place] : app, settings.background);
+// What a look is for: 'app', the name of a place, or one page in it, which is its record (js/db.js). What isn't changed on a
+// page follows its place, and what isn't changed there follows the app.
+const isRecord = (target) => typeof target === 'object';
+export const knownChoices = known;
+const ownChoices = (target) => (isRecord(target) ? known(target.look) : pages[target] ?? {});
+
+// Every choice for a target.
+export function settingsFor(target) {
+  const levels = [app, ...(isRecord(target) ? [ownChoices(target.place)] : []), ownChoices(target)];
+  const settings = Object.assign({}, ...levels);
+  settings.ink = inkFor(levels.findLast(({ ink }) => ink) ?? app, settings.background);
   return settings;
 }
 
@@ -200,8 +207,8 @@ export function knownLook({ font, size, thickness, italic, underline } = {}) {
     ...(underline === true ? { underline } : {}),
   };
 }
-export function wordStyle(look, place) {
-  const page = settingsFor(place);
+export function wordStyle(look, target) {
+  const page = settingsFor(target);
   return [
     FONTS[look.font] && `font-family: ${FONTS[look.font]}`,
     look.size && `font-size: ${look.size}px`,
@@ -212,8 +219,8 @@ export function wordStyle(look, place) {
   ].filter(Boolean).join('; ');
 }
 
-function styleFor(place) {
-  const settings = settingsFor(place);
+function styleFor(target) {
+  const settings = settingsFor(target);
   const { color, tag, linen, paint, band, icon, isFilled, paper } = BACKGROUNDS[settings.background];
   const ink = INKS[settings.ink];
   const isDark = luminance(color) < 0.18;
@@ -256,10 +263,18 @@ function styleFor(place) {
   return Object.entries(look).map(([name, value]) => `${name}: ${value}`).join('; ');
 }
 
+// The finished looks, for the script in index.html: of the app, every place, and the open page if it has its own.
+let openPage;
+function storeLooks() {
+  const looks = Object.fromEntries(['app', ...Object.keys(pages)].map((place) => [place, styleFor(place)]));
+  if (openPage?.look) looks[`${openPage.place}/${openPage.id}`] = styleFor(openPage);
+  localStorage.setItem('looks', JSON.stringify(looks));
+}
+
 function store() {
   try {
     localStorage.setItem('settings', JSON.stringify({ app, pages }));
-    localStorage.setItem('looks', JSON.stringify(Object.fromEntries(['app', ...Object.keys(pages)].map((place) => [place, styleFor(place)]))));
+    storeLooks();
     navigator.storage?.persist?.();
   } catch (error) {
     console.error(error); // the choice still works until the app is closed
@@ -275,11 +290,20 @@ function showIcon() {
   }
 }
 
-// Puts on the look of a page. Home and Settings have the look of the app.
-export function wear(place) {
-  document.documentElement.style.cssText = styleFor(place);
-  document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(place).background].color;
+// Puts on the look of a target. Home and Settings have the look of the app.
+export function wear(target) {
+  document.documentElement.style.cssText = styleFor(target);
+  document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(target).background].color;
   showIcon();
+  const page = isRecord(target) ? target : undefined;
+  if (page === openPage) return;
+  const isStored = openPage?.look || page?.look;
+  openPage = page;
+  try {
+    if (isStored) storeLooks();
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 // For backups. A look already chosen on this phone is never replaced.
@@ -292,20 +316,22 @@ export function restoreSettings(backup) {
   wear('app');
 }
 
-// The list of settings for a place. Returns its element, and a function that gets it ready to be shown.
-// before and after: more drop-downs for the list. changed: called when the look of the place changes.
-export function settingsList(place, { before = [], after = [], changed = () => {} } = {}) {
+// The list of settings. Returns its element, and a function that gets it ready to be shown.
+// target: returns what it is for now. title: the name of the place. before and after: more drop-downs for the list. changed:
+// called when the look changes. The look of one page is in its record, and has to be saved there.
+export function settingsList(target, { title, before = [], after = [], changed = () => {} } = {}) {
   const buttons = []; // every choice in the list, as { key, name, button }
 
   function choose(key, value) {
-    const choices = place === 'app' ? app : (pages[place] ??= {});
+    const now = target();
+    const choices = now === 'app' ? app : isRecord(now) ? (now.look ??= {}) : (pages[now] ??= {});
     choices[key] = value;
-    if (key === 'ink') choices.inkOn = settingsFor(place).background;
+    if (key === 'ink') choices.inkOn = settingsFor(now).background;
     update();
   }
 
   function update() {
-    wear(place);
+    wear(target());
     mark();
     store();
     changed();
@@ -360,21 +386,23 @@ export function settingsList(place, { before = [], after = [], changed = () => {
     ...after,
   ];
 
-  // Goes back to following the main Settings. Only shown on a page where something was changed.
+  // Goes back to following the place, or the main Settings. Only shown where something was changed.
   const reset = el('button', {
     type: 'button', class: 'glass my-4',
     on: {
       click: () => {
-        delete pages[place];
+        if (isRecord(target())) delete target().look;
+        else delete pages[target()];
         update();
       },
     },
   }, 'Use Main Settings');
 
-  // Shows which choices are on, and whether the page has any of its own.
+  // Shows which choices are on, and whether there are any of its own.
   function mark() {
-    const settings = settingsFor(place);
-    reset.hidden = !Object.keys(pages[place] ?? {}).length;
+    const settings = settingsFor(target());
+    reset.hidden = !Object.keys(ownChoices(target())).length;
+    reset.textContent = isRecord(target()) ? `Use ${title} Settings` : 'Use Main Settings';
     for (const { key, name, button, slider } of buttons) {
       if (slider) {
         slider.value = settings.size;

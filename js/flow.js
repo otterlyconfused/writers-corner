@@ -81,10 +81,6 @@ function tidy(styles) {
   return result;
 }
 
-// The styles of a part of the words, counted from where it starts.
-export const partOf = (styles, start, end) => tidy(styles.map(({ from, to, look }) => (
-  { from: Math.max(from, start) - start, to: Math.min(to, end) - start, look })));
-
 // Used like a textarea: value, focus() and "input" work the same. styleOf: the CSS of a look.
 export function flowingField(label, words, styles, styleOf) {
   const field = el('div', {

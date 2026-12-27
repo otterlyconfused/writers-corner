@@ -176,6 +176,7 @@
   flex: 1 0 auto;
   min-height: 60dvh;
   margin-inline: -1.5rem;
+  padding: 0 1.5rem 30dvh; /* there is always empty page under the words */
   line-height: var(--lines);
 
   & textarea {
@@ -189,41 +190,17 @@
     overflow: hidden;
     field-sizing: content;
     text-indent: var(--indent);
+    width: 100%;
+    min-height: 60dvh; /* easy to tap */
+
+    .page:focus-within & {
+      min-height: 0; /* so the empty page under the words can be tapped to close the keyboard (js/keyboard.js) */
+    }
 
     &::placeholder {
       color: var(--color-muted);
       opacity: 1;
     }
-  }
-
-  &[data-mode="paragraphs"] {
-    padding-inline: 1.5rem;
-    padding-bottom: 30dvh; /* there is always empty page under the words */
-
-    & textarea {
-      width: 100%;
-      min-height: 60dvh; /* easy to tap */
-
-      .page:focus-within & {
-        min-height: 0; /* so the empty page under the words can be tapped to close the keyboard (js/keyboard.js) */
-      }
-    }
-  }
-
-  &[data-mode="anywhere"] {
-    cursor: text;
-
-    & textarea {
-      position: absolute;
-      min-width: 3rem;
-    }
-  }
-
-  & > p {
-    position: absolute;
-    inset: 0 1.5rem auto;
-    color: var(--color-muted);
-    pointer-events: none;
   }
 }
 
@@ -596,13 +573,21 @@
   font-size: 15px;
 }
 
-/* Bold, italics, underline and size, at the top of an open page (js/words.js). */
+/* Select All, bold, italics, underline and size, at the top of an open page (js/words.js). */
 .quick {
   display: flex;
   justify-content: flex-end; /* under Page Settings */
   gap: 12px;
   width: 100%;
   padding-top: 3px;
+
+  & .select-all {
+    flex: none;
+    padding: 0 11px;
+    font-size: 14px;
+    letter-spacing: 0; /* so it fits in every font */
+    white-space: nowrap;
+  }
 
   &[hidden] {
     display: none;
@@ -696,13 +681,7 @@
 /* Words that go around photos (js/flow.js). */
 @layer components {
   .flow {
-    .space[data-mode="paragraphs"] & {
-      display: flow-root;
-    }
-
-    .space[data-mode="anywhere"] & {
-      position: absolute;
-    }
+    display: flow-root;
   }
 
   .flow-words {
@@ -711,7 +690,7 @@
     overflow-wrap: break-word;
     white-space: pre-wrap;
 
-    .page:not(:focus-within) .space[data-mode="paragraphs"] & {
+    .page:not(:focus-within) .space & {
       min-height: 60dvh;
     }
 

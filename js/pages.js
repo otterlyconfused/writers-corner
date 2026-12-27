@@ -6,7 +6,7 @@ import { rise, travel } from './motion.js';
 import { writingPlace } from './place.js';
 import { settingsList, wear } from './settings.js';
 
-// The writing pages. Each has its own look, changed with its Page Settings button.
+// The writing places. Each has its own look, and so can every page in it, changed with the Page Settings button.
 const PLACES = {
   journaling: 'Journaling',
   'rant-space': 'Rant Space',
@@ -15,20 +15,20 @@ const PLACES = {
 };
 
 const pages = {};
-const add = (name, main, place, show, hide = () => {}) => {
-  pages[name] = { main, place, show, hide };
+const add = (name, main, show, look = () => 'app', hide = () => {}) => {
+  pages[name] = { main, look, show, hide };
 };
 const page = (name) => document.querySelector(`main[data-page="${name}"]`);
 
-const list = settingsList('app', { after: [protect, backup] });
+const list = settingsList(() => 'app', { after: [protect, backup] });
 page('settings').append(list.element);
-add('home', page('home'), 'app', () => {});
-add('settings', page('settings'), 'app', list.show);
+add('home', page('home'), () => {});
+add('settings', page('settings'), list.show);
 
 for (const [name, title] of Object.entries(PLACES)) {
-  const { main, show, hide } = writingPlace(name, title);
+  const { main, show, hide, look } = writingPlace(name, title);
   document.body.append(main);
-  add(name, main, name, show, hide);
+  add(name, main, show, look, hide);
 }
 
 let current;
@@ -37,7 +37,7 @@ function show() {
   const [name, ...inside] = location.hash.slice(1).split('/'); // inside: what is open in a writing place
   current?.hide();
   current = pages[name] ?? pages.home;
-  wear(current.place);
+  wear(current.look());
   for (const { main } of Object.values(pages)) main.hidden = main !== current.main;
   current.main.scrollTop = 0;
   current.show(...inside);
@@ -51,6 +51,10 @@ function fitView() {
   scrollTo(0, 0);
 }
 view.addEventListener('resize', fitView);
+// They can also slide it up later, with the buttons at the top, to get to the line being typed.
+view.addEventListener('scroll', () => {
+  if (view.scale === 1 && (view.offsetTop > 0 || scrollY > 0)) scrollTo(0, 0);
+});
 
 // The side a page comes from. Back is somewhere that was just visited, or less deep inside.
 const visited = [location.hash || '#home'];
@@ -80,7 +84,7 @@ addEventListener('hashchange', () => {
 });
 show();
 startLock(() => {
-  wear(current.place);
+  wear(current.look());
   rise(current.main);
 });
 rise(current.main);

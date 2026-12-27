@@ -8,7 +8,7 @@ import { el } from './dom.js';
 import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
 import { reveal, travel } from './motion.js';
-import { settingsList } from './settings.js';
+import { settingsList, wear } from './settings.js';
 import { swipeable } from './swiping.js';
 import { allTags, preview } from './tags.js';
 import { dayOf, localTime } from './time.js';
@@ -49,10 +49,18 @@ export function writingPlace(place, title) {
   const problem = el('p', { role: 'alert', class: 'mb-4', hidden: '' });
   const list = el('div', {});
   const back = document.querySelector('main[data-page="settings"] a').cloneNode(true);
-  const writing = writingSpace(main, isDated, hasGrid);
+  const writing = writingSpace(main, isDated);
 
-  const settings = settingsList(place, { before: writing.settings, changed: () => {
-    writing.refit();
+  // What the look, and Page Settings, are for: the open page, or else the whole place.
+  let target = place;
+  function dress(next) {
+    target = next;
+    if (!document.documentElement.classList.contains('locked')) wear(target); // the lock screen has the look of the app
+  }
+
+  const settings = settingsList(() => target, { title, before: writing.settings, changed: () => {
+    if (target === place) writing.refit();
+    else writing.restyled();
     fitLine();
   } });
   settings.element.id = `${place}-settings`;
@@ -545,7 +553,7 @@ export function writingPlace(place, title) {
   // It is saved once it has words.
   function newPage(folder) {
     const record = {
-      id: crypto.randomUUID(), place, folder, created: localTime(), changed: 0, mode: hasGrid ? 'anywhere' : 'paragraphs', title: '', text: '', spots: [],
+      id: crypto.randomUUID(), place, folder, created: localTime(), changed: 0, title: '', text: '',
     };
     scrolls.set(lastList, main.scrollTop);
     history.pushState(null, '', `#${place}/${record.id}`);
@@ -558,6 +566,7 @@ export function writingPlace(place, title) {
 
   function showPage(record) {
     view = 'page';
+    dress(record);
     openSettings(false);
     topRow.hidden = false;
     heading.hidden = true;
@@ -584,6 +593,7 @@ export function writingPlace(place, title) {
   // folder: the one whose list to show. Without one: everything.
   function showList(folder = null) {
     view = 'list';
+    dress(place);
     here = folder?.id ?? null;
     lastList = `#${place}${here ? `/${here}` : ''}`;
     closePage();
@@ -605,6 +615,7 @@ export function writingPlace(place, title) {
   // tag: the one to show. Without one: all of them.
   function showTags(tag) {
     view = 'tags';
+    dress(place);
     const tags = allTags(everythingIn(null).filter(isPage));
     const found = tags.find(([name]) => name === tag);
     lastList = `#${place}/tags${found ? `/${encodeURIComponent(tag)}` : ''}`;
@@ -623,6 +634,7 @@ export function writingPlace(place, title) {
 
   function showGrid(folder = null) {
     view = 'grid';
+    dress(place);
     lastList = grid.address(folder);
     closePage();
     topRow.hidden = true;
@@ -632,7 +644,7 @@ export function writingPlace(place, title) {
     main.scrollTop = scrolls.get(lastList) ?? 0;
   }
 
-  // Call when the place is on the screen, because paragraphs have to be measured.
+  // Call when the place is on the screen, because the words have to be measured.
   async function show(id, inside) {
     const visit = visits += 1;
     try {
@@ -661,8 +673,9 @@ export function writingPlace(place, title) {
     if (view !== 'page') scrolls.set(lastList, main.scrollTop);
     if (grid) grid.close();
     visits += 1;
+    target = place;
     flush();
   }
 
-  return { main, show, hide };
+  return { main, show, hide, look: () => target };
 }

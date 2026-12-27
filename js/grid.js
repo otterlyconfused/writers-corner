@@ -116,14 +116,14 @@ export function tileGrid({ place, title, scroller, inFolder, pagesIn, putAt }) {
   // The one underneath keeps its title and place. The other's title and words go under its words, and it is kept in
   // Recently Deleted. Both are saved together, so no words can be lost between them.
   function combine(item, under) {
-    const { text, spots, mode, styles, photos } = structuredClone(under);
+    const { text, styles, photos } = structuredClone(under);
     addPage(under, item);
     item.deleted = Date.now();
     save(under);
     save(item);
     draw();
     undo.onclick = () => {
-      Object.assign(under, { text, spots, mode, styles, photos });
+      Object.assign(under, { text, styles, photos });
       delete item.deleted;
       save(under);
       save(item);

@@ -4,7 +4,7 @@
 // Version 1 had no folders, and version 2 no photos.
 import { add, folders, load, pictureIds, readPhoto, shownIn, writings } from './db.js';
 import { dropDown, el } from './dom.js';
-import { currentSettings, knownLook, restoreSettings } from './settings.js';
+import { currentSettings, knownChoices, knownLook, restoreSettings } from './settings.js';
 import { localTime } from './time.js';
 
 const message = el('p', { role: 'status', class: 'mt-3' });
@@ -84,7 +84,11 @@ function check(record, words) {
   const photos = (Array.isArray(record.photos) ? record.photos : [])
     .filter((photo) => typeof photo?.id === 'string' && ['x', 'y', 'w', 'h'].every((key) => Number.isFinite(photo[key])))
     .map(({ id: picture, x, y, w, h, look }) => ({ id: picture, x, y, w, h, look: ['normal', 'faded'].includes(look) ? look : 'glass' }));
-  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, styles, photos, ...extra };
+  const look = knownChoices(record.look);
+  return {
+    id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', text, styles, photos,
+    ...(spots.length ? { spots } : {}), ...(Object.keys(look).length ? { look } : {}), ...extra,
+  };
 }
 
 // Nothing on the phone is replaced. If a page is different now, the one in the backup is added next to it.

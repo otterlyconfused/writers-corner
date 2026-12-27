@@ -1,12 +1,12 @@
 // The font, size and thickness of some of the words on a page, in a drop-down in its Page Settings. What is chosen is for the
 // words that were selected, or, when none were, for what is typed next. Bold, italics, underline and one size smaller or bigger
-// are always at the top of the page, and work while typing.
+// are always at the top of the page, and work while typing. Select All is next to them.
 import { dropDown, el } from './dom.js';
 import { settingsFor, WORDS, wordStyle } from './settings.js';
 
 // look: the look of those words now. selected: the words that are selected, if any. choose: called with what was picked.
-// place: whose settings the page has. hold: called as something here is touched, before the phone lets go of the words.
-export function wordsMenu({ look, selected, choose, place, hold }) {
+// page: the record of the page. selectAll: selects all of its words. hold: called as something here is touched, before the phone lets go of the words.
+export function wordsMenu({ look, selected, choose, page, hold, selectAll }) {
   const pick = (key, name) => el('button', { type: 'button', class: 'glass', on: { click: () => choose({ [key]: name }) } }, name);
   const fonts = WORDS.fonts.map((name) => pick('font', name));
   const thicknesses = WORDS.thicknesses.map((name) => pick('thickness', name));
@@ -30,7 +30,9 @@ export function wordsMenu({ look, selected, choose, place, hold }) {
     el('div', { class: 'fonts' }, ...fonts),
     el('div', {}, step('−', 'Smaller', -1), size, step('+', 'Bigger', 1)),
     el('div', {}, ...thicknesses));
-  const quick = el('div', { class: 'quick', role: 'group', 'aria-label': 'Bold, Italics, Underline And Size' }, ...switches.map(({ node }) => node), step('−', 'Smaller', -1), step('+', 'Bigger', 1));
+  const quick = el('div', { class: 'quick', role: 'group', 'aria-label': 'Select All, Bold, Italics, Underline And Size' },
+    el('button', { type: 'button', class: 'glass select-all', on: { click: selectAll } }, 'Select All'),
+    ...switches.map(({ node }) => node), step('−', 'Smaller', -1), step('+', 'Bigger', 1));
   for (const node of [element, quick]) {
     node.addEventListener('pointerdown', hold);
     node.addEventListener('mousedown', (event) => event.preventDefault()); // so the words stay selected, and the keyboard open
@@ -42,7 +44,7 @@ export function wordsMenu({ look, selected, choose, place, hold }) {
     if (on?.offsetWidth) on.parentElement.scrollLeft += on.getBoundingClientRect().left - 24;
   });
 
-  const now = () => ({ ...settingsFor(place()), ...Object.fromEntries(Object.entries(look()).filter(([, value]) => value !== undefined)) });
+  const now = () => ({ ...settingsFor(page()), ...Object.fromEntries(Object.entries(look()).filter(([, value]) => value !== undefined)) });
 
   function update() {
     const current = now();
@@ -50,16 +52,16 @@ export function wordsMenu({ look, selected, choose, place, hold }) {
     name.data = words ? 'Selected Words' : 'Next Words';
     sample.hidden = !words;
     sample.textContent = words.slice(0, 80);
-    sample.style.cssText = wordStyle(look(), place());
+    sample.style.cssText = wordStyle(look(), page());
     size.textContent = current.size;
     for (const { node, isOn } of switches) node.setAttribute('aria-pressed', String(isOn(current)));
     fonts.forEach((font, i) => {
       font.setAttribute('aria-pressed', String(WORDS.fonts[i] === current.font));
-      font.style.cssText = wordStyle({ font: WORDS.fonts[i] }, place());
+      font.style.cssText = wordStyle({ font: WORDS.fonts[i] }, page());
     });
     thicknesses.forEach((thickness, i) => {
       thickness.setAttribute('aria-pressed', String(WORDS.thicknesses[i] === current.thickness));
-      thickness.style.cssText = wordStyle({ thickness: WORDS.thicknesses[i] }, place());
+      thickness.style.cssText = wordStyle({ thickness: WORDS.thicknesses[i] }, page());
     });
   }
 
