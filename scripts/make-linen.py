@@ -11,7 +11,7 @@ from PIL import Image
 SIZE = 1200      # pixels: 400 on screen, at the 3x sharpness of an iPhone
 THREADS = 120    # each way; must be even, so the weave matches at the edges
 BASE = np.array([240, 233, 220.0])  # the average color
-CONTRAST = 1.1  # lower is more faded
+CONTRAST = 0.75  # lower is more faded
 
 rng = np.random.default_rng(11)
 
