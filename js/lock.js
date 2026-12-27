@@ -158,6 +158,7 @@ let wrong = 0;
 let opened = () => {};
 
 const gate = el('dialog', { class: 'gate', 'aria-label': 'Locked', on: { cancel: (event) => event.preventDefault() } },
+  el('div', { class: 'top-strip', 'aria-hidden': 'true' }),
   el('h1', { class: 'title', role: 'img', 'aria-label': 'Writer’s Corner' }),
   el('button', { type: 'button', class: 'glass', on: { click: unlock } }, 'Unlock'));
 

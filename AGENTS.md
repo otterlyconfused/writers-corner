@@ -69,7 +69,7 @@ Writing exists only on the phone, in IndexedDB (described at the top of `js/db.j
 - Keep the description of the data format at the top of `js/db.js` up to date.
 - Once there are real entries, every IndexedDB schema change needs a version bump and a migration that keeps existing data. Never delete or recreate a store to fix a problem.
 - Restoring never replaces or removes anything: a page that is different now is added next to it, and one in Recently Deleted comes back. Every new kind of data must be included in both, and older backups must keep importing.
-- iPhones only read the status bar tag in `index.html` when the app is added to the Home Screen.
+- Never add the `apple-mobile-web-app-status-bar-style` tag. iPhones read it only when the app is added to the Home Screen, and `black-translucent` brings a blur that nothing in the page can remove.
 - Deleting the Home Screen icon deletes the data, and Safari's data is separate from the Home Screen app's. Never suggest removing and re-adding the app without a backup first.
 - Don't change the live URL or rename the repo, because the data is tied to that address.
 - Store timestamps in a way that keeps the local date and time of the entry, so travel and clock changes don't move entries to another day.
@@ -88,7 +88,7 @@ The app starts as very faded beige that looks like real woven linen, with black 
 Chosen so far:
 
 - Minimal, everywhere: short, quiet lists and few words. Drop-downs have a little arrow right next to the name, start closed, and any number can be open at once.
-- The background never moves, and reaches the top of the screen. On every page, only the text scrolls, over it, and stops just under the clock with no fade or blur. Newer iPhones can blur words behind the clock by themselves, so keep them out of there.
+- The background never moves. On every page, only the text scrolls, over it, and stays sharp to the top, with no fade or blur. iPhones add a blur of their own unless `.top-strip` (`css/tailwind.css`) is there, also on the lock screen, so never remove, hide or thin it. The space behind the clock takes the strip's solid color; a texture there isn't possible.
 - Movements are small, smooth and quick (`js/motion.js`): a page fades in with a little slide, from the right going forward and from the left going back, and drop-downs and folders slide open and shut. They are left out when Reduce Motion is on, and nothing may ever wait for one.
 - Every page has its own Page Settings button, including any page added later. The one exception is the grid, which follows the look of Writing Notes.
 - Each line in a list of settings is only a name and its arrow, not the current choice.

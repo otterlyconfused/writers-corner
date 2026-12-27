@@ -53,7 +53,7 @@
 
 @layer base {
   :root {
-    --safe-top: env(safe-area-inset-top);
+    --safe-top: max(env(safe-area-inset-top), 12px); /* never less than the strip (.top-strip) */
     --safe-bottom: env(safe-area-inset-bottom);
     --size: 18px;
     --thickness: 300;
@@ -72,7 +72,7 @@
 
   body {
     height: 100dvh;
-    padding-top: var(--safe-top); /* only the background is behind the clock, never words, which iPhones could blur */
+    padding-top: var(--safe-top); /* words never reach the very top */
     overflow: hidden; /* only the pages scroll */
     color: var(--color-ink);
     font-size: var(--size);
@@ -111,6 +111,39 @@
   body::after {
     background-image: url("../images/linen-dark.webp");
     opacity: var(--threads-dark, 0);
+  }
+}
+
+/* Keeps the top of the screen sharp. iPhones blur the top of a Home Screen app unless something real and fixed is there,
+   across the whole width, more than 10px high, with a solid background color. That color then fills the space behind the
+   clock, so it is the page's own. The texture is drawn on the strip too, exactly where the background has it. */
+@layer components {
+  .top-strip,
+  .top-strip::before,
+  .top-strip::after {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    height: 12px;
+    background-size: 400px 400px;
+  }
+
+  .top-strip {
+    background: var(--color-surface) var(--texture, url("../images/linen.webp")) 0 0 / var(--tile, 400px 400px);
+
+    &::before {
+      content: "";
+      background-image: url("../images/linen-light.webp");
+      opacity: var(--threads-light, 0);
+    }
+
+    &::after {
+      content: "";
+      background-image: url("../images/linen-dark.webp");
+      opacity: var(--threads-dark, 0);
+    }
   }
 }
 
@@ -457,7 +490,7 @@
 
 /* Password Protect (js/lock.js). */
 @layer components {
-  .locked body > :not(.gate, .pop-up) {
+  .locked body > :not(.gate, .pop-up, .top-strip) {
     visibility: hidden;
   }
 
