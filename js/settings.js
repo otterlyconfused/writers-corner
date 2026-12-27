@@ -41,12 +41,60 @@ const INKS = {
   'Light Pink': '#ffe3ea',
   'Light Gray': '#e4e6e8',
 };
-// To add a font: save its files in vendor/, add them to css/tailwind.css and sw.js, and add a line here.
-const FONTS = {
-  'Open Sans': '"Open Sans", system-ui, sans-serif',
-  Serif: '"Noto Serif", ui-serif, serif',
-  Optima: 'Optima, Candara, sans-serif', // comes with the iPhone
+// To add a font: save its files in vendor/, add them to css/fonts.css and sw.js, and add a line here.
+const FONT_CATEGORIES = {
+  Serif: {
+    Serif: '"Noto Serif", ui-serif, serif',
+    Lora: '"Lora", ui-serif, serif',
+    'EB Garamond': '"EB Garamond", ui-serif, serif',
+    'Crimson Pro': '"Crimson Pro", ui-serif, serif',
+    'Libre Baskerville': '"Libre Baskerville", ui-serif, serif',
+    'Playfair Display': '"Playfair Display", ui-serif, serif',
+  },
+  'Sans Serif': {
+    'Open Sans': '"Open Sans", system-ui, sans-serif',
+    Optima: 'Optima, Candara, sans-serif', // comes with the iPhone
+    Nunito: '"Nunito", system-ui, sans-serif',
+    Raleway: '"Raleway", system-ui, sans-serif',
+    Montserrat: '"Montserrat", system-ui, sans-serif',
+    Quicksand: '"Quicksand", system-ui, sans-serif',
+    'Josefin Sans': '"Josefin Sans", system-ui, sans-serif',
+  },
+  Handwriting: {
+    Caveat: '"Caveat", cursive',
+    'Patrick Hand': '"Patrick Hand", cursive',
+    'Indie Flower': '"Indie Flower", cursive',
+    'Shadows Into Light': '"Shadows Into Light", cursive',
+    'Architects Daughter': '"Architects Daughter", cursive',
+    'Gloria Hallelujah': '"Gloria Hallelujah", cursive',
+  },
+  Cursive: {
+    'Dancing Script': '"Dancing Script", cursive',
+    Sacramento: '"Sacramento", cursive',
+    Satisfy: '"Satisfy", cursive',
+    Cookie: '"Cookie", cursive',
+    'Marck Script': '"Marck Script", cursive',
+    Parisienne: '"Parisienne", cursive',
+  },
+  Calligraphy: {
+    'Pinyon Script': '"Pinyon Script", cursive',
+    Tangerine: '"Tangerine", cursive',
+    Italianno: '"Italianno", cursive',
+    'Petit Formal Script': '"Petit Formal Script", cursive',
+    'Great Vibes': '"Great Vibes", cursive',
+    'Alex Brush': '"Alex Brush", cursive',
+    Allura: '"Allura", cursive',
+  },
+  Typewriter: {
+    'Courier Prime': '"Courier Prime", ui-monospace, monospace',
+    'Special Elite': '"Special Elite", ui-monospace, monospace',
+    'Cutive Mono': '"Cutive Mono", ui-monospace, monospace',
+  },
 };
+const FONTS = Object.assign({}, ...Object.values(FONT_CATEGORIES));
+// These come in one weight, or only regular and bold.
+const NO_MEDIUM = ['Optima', 'Patrick Hand', 'Indie Flower', 'Shadows Into Light', 'Architects Daughter', 'Gloria Hallelujah', 'Sacramento',
+  'Satisfy', 'Cookie', 'Marck Script', 'Parisienne', ...Object.keys(FONT_CATEGORIES.Calligraphy), ...Object.keys(FONT_CATEGORIES.Typewriter)];
 const TEXTURES = ['Linen', 'Painted Wall', 'Off'];
 const THICKNESSES = { Light: 300, Medium: 500, Bold: 700 };
 const LINES = { Close: 1.3, Normal: 1.6, Roomy: 1.95 };
@@ -109,8 +157,8 @@ function settingsFor(place) {
   return settings;
 }
 
-// Optima has no medium, so a hairline around the letters thickens it.
-const hairline = (font, thickness) => (font === 'Optima' && thickness === 'Medium' ? '0.4px' : '0');
+// Where there is no medium, a hairline around the letters thickens them.
+const hairline = (font, thickness) => (NO_MEDIUM.includes(font) && thickness === 'Medium' ? '0.4px' : '0');
 
 function styleFor(place) {
   const settings = settingsFor(place);
@@ -200,8 +248,8 @@ export function settingsList(place, { before = [], after = [], changed = () => {
   const dots = (key, names, color) => el('div', { class: '-mx-2 grid grid-cols-[repeat(6,2.75rem)] justify-between gap-y-1' },
     ...names.map((name) => choice(key, name, 'dot', '', el('span', { style: `background: ${color(name)}` }))));
 
-  const bubbles = (key, look = () => '') => el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 py-1.5' },
-    ...CHOICES[key].map((name) => choice(key, name, 'glass', look(name), name)));
+  const bubbles = (key, look = () => '', names = CHOICES[key]) => el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 py-1.5' },
+    ...names.map((name) => choice(key, name, 'glass', look(name), name)));
 
   function sizeSlider() {
     const slider = el('input', {
@@ -213,11 +261,15 @@ export function settingsList(place, { before = [], after = [], changed = () => {
       el('span', { class: 'text-[15px]', 'aria-hidden': 'true' }, 'A'), slider, el('span', { class: 'text-[26px]', 'aria-hidden': 'true' }, 'A'));
   }
 
+  // Each font is written in itself.
+  const categories = Object.entries(FONT_CATEGORIES).map(([name, fonts]) => dropDown(name,
+    el('div', { class: 'pt-0.5 pb-5' }, bubbles('font', (font) => `font-family: ${FONTS[font]}`, Object.keys(fonts)))));
+
   const SECTIONS = {
     Background: () => [dots('background', CHOICES.background, (name) => BACKGROUNDS[name].color)],
     Texture: () => [bubbles('texture')],
     'Text Color': () => [dots('ink', CHOICES.ink, (name) => INKS[name])],
-    Font: () => [bubbles('font', (name) => `font-family: ${FONTS[name]}`)],
+    Font: () => categories.flatMap(({ nodes }) => nodes),
     'Text Size': () => [sizeSlider()],
     Thickness: () => [bubbles('thickness', (name) => `font-weight: ${THICKNESSES[name]}`)],
     'Line Spacing': () => [
@@ -229,7 +281,7 @@ export function settingsList(place, { before = [], after = [], changed = () => {
 
   const sections = [
     ...before,
-    ...Object.entries(SECTIONS).map(([name, choices]) => dropDown(name, el('div', { class: 'pt-0.5 pb-5' }, ...choices()))),
+    ...Object.entries(SECTIONS).map(([name, choices]) => dropDown(name, el('div', { class: name === 'Font' ? 'pb-2 pl-5' : 'pt-0.5 pb-5' }, ...choices()))),
     ...after,
   ];
 
@@ -265,7 +317,7 @@ export function settingsList(place, { before = [], after = [], changed = () => {
 
   // Every drop-down starts closed each time the list is shown.
   function show() {
-    for (const { open } of sections) open(false);
+    for (const { open } of [...sections, ...categories]) open(false);
     mark();
   }
   return { element, show };

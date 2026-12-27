@@ -1,0 +1,225 @@
+/* The fonts to choose from in Settings, besides Open Sans and Noto Serif (css/tailwind.css). Handwriting is often drawn
+   very small, so size-adjust brings it closer to the others at the same text size. */
+@font-face {
+  font-family: "Lora";
+  src: url("../vendor/lora/lora.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "EB Garamond";
+  src: url("../vendor/eb-garamond/eb-garamond.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+  size-adjust: 115%;
+}
+@font-face {
+  font-family: "Crimson Pro";
+  src: url("../vendor/crimson-pro/crimson-pro.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("../vendor/libre-baskerville/libre-baskerville.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("../vendor/playfair-display/playfair-display.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("../vendor/nunito/nunito.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Raleway";
+  src: url("../vendor/raleway/raleway.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("../vendor/montserrat/montserrat.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("../vendor/quicksand/quicksand.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Josefin Sans";
+  src: url("../vendor/josefin-sans/josefin-sans.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+  size-adjust: 120%;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("../vendor/caveat/caveat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+  size-adjust: 130%;
+}
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("../vendor/patrick-hand/patrick-hand.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Indie Flower";
+  src: url("../vendor/indie-flower/indie-flower.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 115%;
+}
+@font-face {
+  font-family: "Shadows Into Light";
+  src: url("../vendor/shadows-into-light/shadows-into-light.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Architects Daughter";
+  src: url("../vendor/architects-daughter/architects-daughter.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Gloria Hallelujah";
+  src: url("../vendor/gloria-hallelujah/gloria-hallelujah.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Dancing Script";
+  src: url("../vendor/dancing-script/dancing-script.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+  size-adjust: 140%;
+}
+@font-face {
+  font-family: "Sacramento";
+  src: url("../vendor/sacramento/sacramento.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 150%;
+}
+@font-face {
+  font-family: "Satisfy";
+  src: url("../vendor/satisfy/satisfy.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 115%;
+}
+@font-face {
+  font-family: "Cookie";
+  src: url("../vendor/cookie/cookie.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 125%;
+}
+@font-face {
+  font-family: "Marck Script";
+  src: url("../vendor/marck-script/marck-script.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 125%;
+}
+@font-face {
+  font-family: "Parisienne";
+  src: url("../vendor/parisienne/parisienne.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 130%;
+}
+@font-face {
+  font-family: "Pinyon Script";
+  src: url("../vendor/pinyon-script/pinyon-script.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 140%;
+}
+@font-face {
+  font-family: "Tangerine";
+  src: url("../vendor/tangerine/tangerine.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 165%;
+}
+@font-face {
+  font-family: "Tangerine";
+  src: url("../vendor/tangerine/tangerine-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+  size-adjust: 165%;
+}
+@font-face {
+  font-family: "Italianno";
+  src: url("../vendor/italianno/italianno.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 165%;
+}
+@font-face {
+  font-family: "Petit Formal Script";
+  src: url("../vendor/petit-formal-script/petit-formal-script.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Great Vibes";
+  src: url("../vendor/great-vibes/great-vibes.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 130%;
+}
+@font-face {
+  font-family: "Alex Brush";
+  src: url("../vendor/alex-brush/alex-brush.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: "Allura";
+  src: url("../vendor/allura/allura.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 155%;
+}
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../vendor/courier-prime/courier-prime.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../vendor/courier-prime/courier-prime-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Special Elite";
+  src: url("../vendor/special-elite/special-elite.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Cutive Mono";
+  src: url("../vendor/cutive-mono/cutive-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 120%;
+}

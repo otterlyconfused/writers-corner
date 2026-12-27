@@ -1,6 +1,7 @@
 /* Source styles. Run scripts/build-css.sh to generate styles.css.
    The values here are the starting look. js/settings.js replaces them with what is chosen in Settings. */
 @import "tailwindcss" source(none);
+@import "./fonts.css";
 @source "../index.html";
 @source "../js";
 
