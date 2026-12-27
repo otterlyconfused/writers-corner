@@ -67,7 +67,7 @@
     --shine: 0.26; /* how bright the glass is, and its edge */
     --edge: 0.42;
     background: var(--color-surface);
-    transition: background-color 0.5s;
+    transition: background-color 0.4s;
   }
 
   body {
@@ -95,7 +95,7 @@
     z-index: -1;
     pointer-events: none;
     background-size: 400px 400px;
-    transition: opacity 0.5s;
+    transition: opacity 0.4s;
   }
 
   body::before {
@@ -402,7 +402,7 @@
   text-align: left;
 
   & > svg {
-    transition: rotate 0.32s;
+    transition: rotate 0.28s;
   }
 
   &[aria-expanded="true"] > svg {
@@ -605,23 +605,23 @@
 }
 
 .pop-up[open] {
-  --drop: 0 -36px;
+  --drop: 0 -20px;
 
-  animation: appear 0.42s cubic-bezier(0.22, 0.8, 0.24, 1);
+  animation: appear 0.32s cubic-bezier(0.22, 0.8, 0.24, 1);
 
   &::backdrop {
-    animation: appear 0.42s;
+    animation: appear 0.32s;
   }
 }
 
 .gate[open] > :not(.top-strip) {
-  --drop: 0 22px;
+  --drop: 0 12px;
 
-  animation: appear 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  animation: appear 0.5s cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
 
 .gate[open] > .glass {
-  animation-delay: 0.12s;
+  animation-delay: 0.08s;
 }
 
 /* The picture of a page that slides out. */
@@ -644,13 +644,13 @@
 
 .glass:active,
 .dot:active {
-  scale: 0.92;
+  scale: 0.95;
 }
 
 .drop-down:active,
 .folder:active,
 .menu-item:active {
-  scale: 0.98;
+  scale: 0.99;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,11 +1,11 @@
 // The movements: soft and smooth, but easy to see. All of them are left out when the phone is set to Reduce Motion.
 const less = matchMedia('(prefers-reduced-motion: reduce)');
-const PAGE_MS = 480;
-const LEAVE_MS = 260;
-const RISE_MS = 460;
-const STEP_MS = 38; // between one row and the next
+const PAGE_MS = 380;
+const LEAVE_MS = 200;
+const RISE_MS = 360;
+const STEP_MS = 20; // between one row and the next
 const MOST_ROWS = 14; // about a screenful
-const DROP_MS = 320;
+const DROP_MS = 280;
 const EASE = 'cubic-bezier(.22, .8, .24, 1)';
 const ROWS = '.title, .glass, .folder, .menu-item, .drop-down, .switch, .tile, [data-row], h1';
 
@@ -21,9 +21,9 @@ export function travel(old, side, change) {
   const page = change();
   document.body.append(picture);
   picture.scrollTop = picture.dataset.top;
-  picture.animate([{ opacity: 1, translate: '0' }, { opacity: 0, translate: `${side * -70}px` }], { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' });
+  picture.animate([{ opacity: 1, translate: '0' }, { opacity: 0, translate: `${side * -35}px` }], { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' });
   setTimeout(() => picture.remove(), LEAVE_MS);
-  page.animate([{ opacity: 0, translate: `${side * 90}px` }, { opacity: 1, translate: '0' }], { duration: PAGE_MS, easing: EASE });
+  page.animate([{ opacity: 0, translate: `${side * 48}px` }, { opacity: 1, translate: '0' }], { duration: PAGE_MS, easing: EASE });
   rise(page);
 }
 
@@ -47,7 +47,7 @@ export function rise(page) {
   const seen = [...page.querySelectorAll(ROWS)].filter((row) => !row.parentElement.closest(ROWS) && row.getClientRects().length
     && row.getBoundingClientRect().top < innerHeight);
   seen.slice(0, MOST_ROWS).forEach((row, i) => {
-    row.animate([{ opacity: 0, translate: '0 22px' }, { opacity: 1, translate: '0 0' }], { duration: RISE_MS, delay: i * STEP_MS, easing: EASE, fill: 'backwards' });
+    row.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: RISE_MS, delay: i * STEP_MS, easing: EASE, fill: 'backwards' });
   });
 }
 
