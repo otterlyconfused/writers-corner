@@ -1,0 +1,16 @@
+# Private: anything about people, devices or computers stays out of the repo
+notes/
+.claude/
+CLAUDE.local.md
+.env*
+
+# Downloaded build tools
+.tools/
+
+# Backups and exports
+backups/
+*backup*.json
+*export*.json
+*.csv
+
+.DS_Store

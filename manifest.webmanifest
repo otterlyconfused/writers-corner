@@ -1,0 +1,10 @@
+{
+  "name": "Journal",
+  "short_name": "Journal",
+  "description": "A private, offline journal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#003158",
+  "theme_color": "#003158"
+}
