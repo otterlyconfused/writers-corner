@@ -1,7 +1,6 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
 import { el } from './dom.js';
-import { openMenu } from './menu.js';
 import { settingsList, wear } from './settings.js';
 import { writingSpace } from './writing.js';
 
@@ -21,7 +20,7 @@ const page = (name) => document.querySelector(`main[data-page="${name}"]`);
 
 const list = settingsList('app', { after: [backup] });
 page('settings').append(list.element);
-add('home', page('home'), 'app', () => openMenu(false));
+add('home', page('home'), 'app', () => {});
 add('settings', page('settings'), 'app', list.show);
 
 for (const [name, title] of Object.entries(PLACES)) {
