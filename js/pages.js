@@ -31,13 +31,13 @@ for (const [name, title] of Object.entries(PLACES)) {
 let current;
 
 function show() {
-  const [name, id] = location.hash.slice(1).split('/'); // id: a page inside a writing place
+  const [name, ...inside] = location.hash.slice(1).split('/'); // inside: what is open in a writing place
   current?.hide();
   current = pages[name] ?? pages.home;
   wear(current.place);
   for (const { main } of Object.values(pages)) main.hidden = main !== current.main;
   current.main.scrollTop = 0;
-  current.show(id);
+  current.show(...inside);
 }
 
 // iPhones slide the whole screen up when the keyboard opens, and the background with it. Fitting the page into the

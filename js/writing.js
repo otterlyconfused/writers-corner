@@ -15,6 +15,40 @@ const MODES = { paragraphs: 'Paragraphs', anywhere: 'Type Anywhere' };
 const growsByItself = CSS.supports('field-sizing', 'content');
 
 const join = (spots) => spots.map(({ text }) => text).join('\n\n');
+const areCurrent = ({ spots, text }) => spots?.length > 0 && join(spots) === text; // where paragraphs are still counts
+
+// Changes a page's words from outside the page. Paragraphs stay where they were put, when the change is inside one.
+export function changeText(record, text) {
+  if (areCurrent(record)) {
+    const old = record.text;
+    const shorter = Math.min(old.length, text.length);
+    let start = 0;
+    while (start < shorter && old[start] === text[start]) start += 1;
+    let end = 0; // counted from the end
+    while (end < shorter - start && old.at(-1 - end) === text.at(-1 - end)) end += 1;
+    let from = 0;
+    for (const spot of record.spots) {
+      const to = from + spot.text.length;
+      if (start >= from && old.length - end <= to) {
+        spot.text = text.slice(from, to + text.length - old.length);
+        break;
+      }
+      from = to + 2; // the empty line between them
+    }
+  }
+  record.text = text;
+}
+
+// Adds words at the end of a page, in a paragraph of their own if paragraphs were put in places.
+export function addWords(record, words) {
+  if (areCurrent(record)) {
+    const lowest = Math.max(...record.spots.map(({ y }) => y));
+    record.spots.push({ x: EDGE, y: lowest + 2 * EDGE, text: words }); // moves down by itself if there is no room
+    record.text = join(record.spots);
+  } else {
+    record.text = [record.text, words].filter(Boolean).join('\n');
+  }
+}
 
 // page: what scrolls. isDated: show the day it was started, under the title.
 export function writingSpace(page, isDated) {

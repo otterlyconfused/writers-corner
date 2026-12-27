@@ -1,5 +1,6 @@
 // Holding a row in a list, then either letting go (to rename it) or dragging it somewhere else.
-// A row is any element with data-row. Folder rows also have aria-expanded.
+// A row is any element with data-row. Folder rows also have aria-expanded, and are inside an element with data-folder
+// together with what is in them. One with data-empty never opens by itself.
 const HOLD_MS = 450;
 const STILL = 10; // a finger is never perfectly still
 const EDGE = 90; // dragging this close to the top or bottom scrolls
@@ -69,7 +70,7 @@ export function holdable(list, scroller, { held, dropped }) {
 
   function aim() {
     drop?.target?.classList.remove('drop-in');
-    const own = row.hasAttribute('aria-expanded') ? row.parentElement : row; // a folder can't go inside itself
+    const own = row.hasAttribute('aria-expanded') ? row.closest('[data-folder]') : row; // a folder can't go inside itself
     const rows = [...list.querySelectorAll('[data-row]')].filter((other) => !own.contains(other) && other.getClientRects().length);
     drop = undefined;
     line.hidden = true;
@@ -90,7 +91,7 @@ export function holdable(list, scroller, { held, dropped }) {
     if (where === 'in') target.classList.add('drop-in');
     else showLine(box, where === 'before' ? box.top : box.bottom, where === 'first' ? 20 : 0);
 
-    if (where !== 'in' || isOpen) over = undefined;
+    if (where !== 'in' || isOpen || target.hasAttribute('data-empty')) over = undefined;
     else if (over?.target !== target) over = { target, since: performance.now() };
     else if (performance.now() - over.since > OPENS_AFTER_MS) target.click();
   }

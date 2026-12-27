@@ -121,6 +121,23 @@ function contrast(a, b) {
   return (high + 0.05) / (low + 0.05);
 }
 
+// How light a color looks, from 0 to 1 (the L of OKLCH).
+function lightness(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+  return 0.2104542553 * Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    + 0.793617785 * Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+}
+
+// The line on a folder's tile is the background's own color: deeper, or lighter on the very dark ones. Beige gets brown.
+function bandFor(background) {
+  if (background === 'Beige') return 'oklch(0.49 0.062 62)';
+  const { color } = BACKGROUNDS[background];
+  const light = lightness(color);
+  return `oklch(from ${color} ${(light < 0.4 ? light + 0.2 : light - 0.19).toFixed(3)} c h)`;
+}
+
 // Text colors that are too hard to read on a background aren't offered.
 function inksFor(background) {
   const { color, also = [] } = BACKGROUNDS[background];
@@ -174,6 +191,8 @@ function styleFor(place) {
     '--color-line': `color-mix(in srgb, ${ink} 30%, transparent)`,
     '--shine': isDark ? 0.08 : 0.26,
     '--edge': isDark ? 0.14 : 0.42,
+    '--band': bandFor(settings.background),
+    '--folder': lightness(ink) > 0.6 ? `color-mix(in oklab, ${color} 45%, white)` : bandFor(settings.background), // its icon
     '--font-sans': FONTS[settings.font],
     '--size': `${settings.size}px`,
     '--thickness': THICKNESSES[settings.thickness],

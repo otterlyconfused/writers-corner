@@ -1,19 +1,26 @@
 // One of the writing places, such as Journaling: a list of its folders and pages, and the page that is open.
 // The address says which: #journaling is the list, #journaling/ID is a page.
+// Writing Notes has more: #writing-notes/ID can also be the list of one folder, #writing-notes/grid is everything as tiles
+// (js/grid.js), and #writing-notes/grid/ID is the tiles of one folder.
 import { flush, folders, load, remove, save, writings } from './db.js';
 import { el } from './dom.js';
+import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
 import { settingsList } from './settings.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
 
 const DATED = ['journaling', 'rant-space']; // here each page shows the day it was started, and new things come first
+const WITH_GRID = ['writing-notes'];
 const LONGEST_NAME = 80;
 
 const FOLDERS_FIRST = 1e13; // more than any time in milliseconds
 const KEPT_DAYS = 30; // how long something stays in Recently Deleted
 const DAY_MS = 864e5;
 const CLOSEST = 0.01; // the least there can be between two positions
+
+const FOLDER_ICON = '<svg class="shrink-0 text-(--folder)" width="23" height="19" viewBox="0 0 23 19" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 15.5v-12a2 2 0 0 1 2-2h4.600a2 2 0 0 1 1.500.7l1.300 1.500h8.600a2 2 0 0 1 2 2v9.800a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2z"/></svg>';
+const FOLDER_ARROW = '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
 
 const isPage = (item) => 'text' in item;
 
@@ -22,11 +29,14 @@ const nameOf = ({ title, text }) => title?.trim() || text.trim().split('\n')[0].
 
 export function writingPlace(place, title) {
   const isDated = DATED.includes(place);
+  const hasGrid = WITH_GRID.includes(place);
   const openFolders = new Set(); // ids. They stay open while a page is read, and when coming back.
   const rowsOf = new Map(); // what is drawn inside each folder, by id
   let isDeletedOpen = false;
-  let listScroll = 0;
-  let isList = true;
+  let here = null; // the folder whose list is shown, where folders have a page of their own
+  let view = 'list'; // or grid, or page
+  let lastList = `#${place}`; // the address of the list or grid shown last. The arrow on a page goes back there.
+  const scrolls = new Map(); // how far each list and grid was scrolled, by address
   let visits = 0;
 
   const main = el('main', { 'data-page': place, class: 'page flex flex-col', hidden: '' });
@@ -46,8 +56,9 @@ export function writingPlace(place, title) {
   }
   button.addEventListener('click', () => openSettings(settings.element.hidden));
 
-  main.append(el('div', { class: 'flex items-center justify-between' }, back, button),
-    heading, writing.title, settings.element, problem, list, ...writing.nodes);
+  const topRow = el('div', { class: 'flex items-center justify-between' }, back, button);
+  const grid = hasGrid && tileGrid({ place, title, scroller: main, inFolder, pagesIn, putAt });
+  main.append(topRow, heading, writing.title, settings.element, problem, list, ...(grid ? [grid.element] : []), ...writing.nodes);
 
   function say(words) {
     problem.textContent = words;
@@ -88,6 +99,13 @@ export function writingPlace(place, title) {
 
   // What is in a folder, or at the top.
   function contents(folder) {
+    if (hasGrid) { // folders, a line, then pages
+      const items = inFolder(folder);
+      const first = el('div', {}, ...items.filter((item) => !isPage(item)).map(folderRow));
+      rowsOf.set(folder, first);
+      return el('div', { class: folder === here ? '' : 'pl-8.5' }, first,
+        el('div', { class: folder === here ? 'loose' : '' }, ...items.filter(isPage).map(pageRow)));
+    }
     const rows = el('div', folder ? { class: 'pl-5' } : {},
       ...inFolder(folder).map(rowFor),
       ...(folder ? [el('p', { class: 'hidden py-3 text-muted only:block' }, 'Empty')] : []));
@@ -108,9 +126,17 @@ export function writingPlace(place, title) {
     el('span', { class: 'block truncate' }, nameOf(record)),
     ...(isDated ? [el('span', { class: 'block text-[.8em] text-muted' }, dayOf(record.created))] : [])));
 
-  // The two buttons at the top of the list. When there are folders, the one tapped asks where the new thing goes.
+  // The two buttons at the top of the list. When there are folders, the one tapped asks where the new thing goes, unless
+  // folders have a page of their own.
   function drawList() {
     rowsOf.clear();
+    if (hasGrid) {
+      const add = (name, make) => el('button', { type: 'button', class: 'glass', on: { click: () => make(here) } }, name);
+      list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-5' },
+        add('New Page', newPage), add('New Folder', newFolder), el('a', { class: 'glass', href: grid.address(folders.get(here)) }, 'Grid Layout')),
+      contents(here), ...(here ? [] : recentlyDeleted()));
+      return;
+    }
     const where = el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pb-6', hidden: '' });
     const buttons = [['New Page', newPage], ['New Folder', newFolder]].map(([name, make]) => el('button', {
       type: 'button', class: 'glass', 'aria-expanded': 'false', on: { click: (event) => ask(event.currentTarget, make) },
@@ -155,9 +181,14 @@ export function writingPlace(place, title) {
     return inFolder(folder).filter((item) => !isPage(item)).flatMap(({ id, name }) => [{ id, path: above + name }, ...everyFolder(id, `${above}${name} / `)]);
   }
 
-  const pagesIn = (folder) => everythingIn(folder).filter(isPage).length;
+  function pagesIn(folder) {
+    return everythingIn(folder).filter(isPage).length;
+  }
 
+  // Tapping a folder drops down what is inside. Where folders have a page of their own, an empty one opens that instead,
+  // and so does the arrow on any of them.
   function folderRow(folder) {
+    if (hasGrid) return folderWithPage(folder);
     const inside = contents(folder.id);
     const name = el('button', { type: 'button', class: 'folder', 'data-row': folder.id }, 
       el('span', { class: 'truncate' }, folder.name), el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
@@ -169,7 +200,31 @@ export function writingPlace(place, title) {
     };
     name.addEventListener('click', () => open(inside.hidden));
     open(openFolders.has(folder.id));
-    return el('div', {}, name, inside);
+    return el('div', { 'data-folder': '' }, name, inside);
+  }
+
+  function folderWithPage(folder) {
+    const isEmpty = !inFolder(folder.id).length;
+    const inside = contents(folder.id);
+    const label = el('span', { class: 'flex min-w-0 items-center gap-2.75' }, el('span', { class: 'truncate' }, folder.name));
+    label.insertAdjacentHTML('afterbegin', FOLDER_ICON);
+    const name = el('button', { type: 'button', class: 'flex min-h-12.5 min-w-0 flex-1 items-center justify-between gap-4 text-left', 'data-row': folder.id },
+      label, el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
+    if (isEmpty) name.setAttribute('data-empty', '');
+    const arrow = el('a', { href: `#${place}/${folder.id}`, 'aria-label': `Open ${folder.name}`, class: 'flex w-11 shrink-0 items-center justify-end text-muted' });
+    arrow.innerHTML = FOLDER_ARROW;
+    const open = (isOpen) => {
+      inside.hidden = !isOpen;
+      name.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) openFolders.add(folder.id);
+      else openFolders.delete(folder.id);
+    };
+    name.addEventListener('click', () => {
+      if (isEmpty) location.hash = `${place}/${folder.id}`;
+      else open(inside.hidden);
+    });
+    open(!isEmpty && openFolders.has(folder.id));
+    return el('div', { 'data-folder': '' }, el('div', { class: 'flex' }, name, arrow), inside);
   }
 
   const nameField = (label, value) => {
@@ -186,15 +241,17 @@ export function writingPlace(place, title) {
 
   // The name is typed right where the folder will be. Without a name, no folder is made.
   function newFolder(parent) {
-    for (let id = parent; id; id = folderOf(folders.get(id))) openFolders.add(id);
-    drawList(); // with the folder it goes in open
+    if (!hasGrid) {
+      for (let id = parent; id; id = folderOf(folders.get(id))) openFolders.add(id);
+      drawList(); // with the folder it goes in open
+    }
     const input = nameField('Folder name', '');
     input.addEventListener('blur', () => {
       const name = input.value.trim();
       if (name) {
         const folder = { id: crypto.randomUUID(), place, folder: parent, name, created: localTime(), changed: 0 };
         save(folder);
-        openFolders.add(folder.id);
+        if (!hasGrid) openFolders.add(folder.id);
         input.replaceWith(folderRow(folder));
       } else {
         input.remove();
@@ -236,7 +293,7 @@ export function writingPlace(place, title) {
       }
       finish();
     });
-    row.replaceWith(editor);
+    (row.parentElement.closest('[data-folder] > .flex') ?? row).replaceWith(editor); // with the arrow, if it has one
     input.focus();
   }
 
@@ -280,7 +337,7 @@ export function writingPlace(place, title) {
       console.error(error);
       say('That could not be deleted. Try again.');
     }
-    if (isList && !main.hidden) redraw();
+    if (view === 'list' && !main.hidden) redraw();
   }
 
   // At the end of the list, and only there when something was deleted.
@@ -337,7 +394,7 @@ export function writingPlace(place, title) {
   function moveTo(row, where, target) {
     const item = itemOf(row);
     const other = target && itemOf(target);
-    let folder = null;
+    let folder = here;
     if (where === 'in' || where === 'first') folder = other.id;
     else if (other) folder = folderOf(other);
     const around = inFolder(folder).filter(({ id }) => id !== item.id);
@@ -345,6 +402,19 @@ export function writingPlace(place, title) {
     if (where === 'first' || (where === 'in' && isDated)) index = 0;
     else if (where === 'before') index = around.indexOf(other);
     else if (where === 'after') index = around.indexOf(other) + 1;
+    if (hasGrid && other && (where === 'before' || where === 'after') && isPage(item) !== isPage(other)) {
+      // Folders are listed first, so a page dropped among them is the first page, and a folder among pages the last folder.
+      index = isPage(item) ? around.findIndex(isPage) : around.findLastIndex((each) => !isPage(each)) + 1;
+      if (index < 0) index = around.length;
+    }
+    putAt(item, folder, index);
+    redraw();
+  }
+
+  // Puts something in a folder, or at the top, after this many of the things that are there. Without index: last.
+  function putAt(item, folder, index = Infinity) {
+    const around = inFolder(folder).filter(({ id }) => id !== item.id);
+    index = Math.min(index, around.length);
 
     item.folder = folder;
     const above = around[index - 1];
@@ -364,7 +434,6 @@ export function writingPlace(place, title) {
       }
     }
     save(item);
-    redraw();
   }
 
   // A new page is typed on the same way as the one last written on here. It is saved once it has words.
@@ -373,38 +442,65 @@ export function writingPlace(place, title) {
     const record = {
       id: crypto.randomUUID(), place, folder, created: localTime(), changed: 0, mode: last?.mode ?? 'paragraphs', title: '', text: '', spots: [],
     };
-    listScroll = main.scrollTop;
+    scrolls.set(lastList, main.scrollTop);
     history.pushState(null, '', `#${place}/${record.id}`);
     showPage(record);
     writing.focus(); // at once, or the iPhone keyboard doesn't open
   }
 
   function showPage(record) {
-    isList = false;
+    view = 'page';
     openSettings(false);
+    topRow.hidden = false;
     heading.hidden = true;
     list.hidden = true;
+    if (grid) grid.close();
     writing.typing.nodes[0].hidden = false;
-    back.href = `#${place}`;
+    back.href = lastList;
     main.scrollTop = 0;
     writing.open(record);
   }
 
-  function showList() {
-    isList = true;
+  function closePage() {
     openSettings(false);
     writing.close();
     writing.typing.open(false);
     writing.typing.nodes[0].hidden = true;
-    back.href = '#home';
+  }
+
+  // folder: the one whose list to show. Without one: everything.
+  function showList(folder = null) {
+    view = 'list';
+    here = folder?.id ?? null;
+    lastList = `#${place}${here ? `/${here}` : ''}`;
+    closePage();
+    if (grid) {
+      grid.close();
+      grid.startViewing();
+    }
+    const parent = folder && folderOf(folder);
+    back.href = folder ? `#${place}${parent ? `/${parent}` : ''}` : '#home';
+    topRow.hidden = false;
+    heading.textContent = folder?.name ?? title;
     heading.hidden = false;
     drawList();
     list.hidden = false;
-    main.scrollTop = listScroll;
+    main.scrollTop = scrolls.get(lastList) ?? 0;
+  }
+
+  function showGrid(folder = null) {
+    view = 'grid';
+    lastList = grid.address(folder);
+    closePage();
+    topRow.hidden = true;
+    heading.hidden = true;
+    list.hidden = true;
+    grid.open(folder, folder && folders.get(folderOf(folder)));
+    main.scrollTop = scrolls.get(lastList) ?? 0;
   }
 
   // Call when the place is on the screen, because paragraphs have to be measured.
-  async function show(id) {
+  async function show(id, inGrid) {
     const visit = visits += 1;
     try {
       await load();
@@ -417,17 +513,18 @@ export function writingPlace(place, title) {
     const old = allDeleted().filter((item) => Date.now() - item.deleted > KEPT_DAYS * DAY_MS);
     if (old.length) deleteForever(old);
     if (visit !== visits || main.hidden) return;
+    const isHere = (record) => record?.place === place && !record.deleted;
     const record = writings.get(id);
-    if (record?.place === place && !record.deleted) {
-      showPage(record);
-    } else {
-      showList();
-    }
+    const folder = hasGrid ? folders.get(id === 'grid' ? inGrid : id) : undefined;
+    if (isHere(record)) showPage(record);
+    else if (hasGrid && id === 'grid') showGrid(isHere(folder) ? folder : undefined);
+    else showList(isHere(folder) ? folder : undefined);
   }
 
   function hide() {
     holding.cancel();
-    if (isList) listScroll = main.scrollTop;
+    if (view !== 'page') scrolls.set(lastList, main.scrollTop);
+    if (grid) grid.close();
     visits += 1;
     flush();
   }
