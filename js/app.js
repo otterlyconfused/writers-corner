@@ -1,4 +1,4 @@
-import './menu.js';
+import './pages.js';
 
 // Keeps a copy of the app for when the phone is offline (sw.js).
 if ('serviceWorker' in navigator) {

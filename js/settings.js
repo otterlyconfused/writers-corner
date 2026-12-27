@@ -1,0 +1,266 @@
+// How the app looks. Settings is the look of the whole app, and Page Settings changes only the page it is on.
+//
+// localStorage "settings": { app: { every choice }, pages: { journaling: { only what was changed there }, … } }
+// Anything not changed on a page follows the main Settings. Choices are kept by name, so a shade can be adjusted later.
+// localStorage "looks": the finished styles, as { app: css, journaling: css, … }. index.html applies the right one
+// before anything is drawn.
+import { arrow, el } from './dom.js';
+
+const DEFAULTS = {
+  background: 'Beige', texture: 'Linen', ink: 'Black', font: 'Open Sans', size: 18, thickness: 'Light', lines: 'Normal', letters: 'Normal',
+};
+
+// linen: how strong the light and dark threads are. Measured by scripts/match-linen.py, so the weave shows as much on
+// every color as on Beige, which is a picture of its own. paint: how strong the painted wall is.
+// also: text colors that are a little hard to read there, but were asked for.
+const BACKGROUNDS = {
+  Beige: { color: '#f0e9dc', paint: 0.14 },
+  Blue: { color: '#003158', linen: [0.054, 0.333], paint: 0.5 },
+  'Dusty Blue': { color: '#3d6b88', linen: [0.079, 0.183], paint: 0.27, also: ['Black', 'Navy Blue'] },
+  'Lake Blue': { color: '#0076a9', linen: [0.097, 0.169], paint: 0.25, also: ['Black', 'Navy Blue'] },
+  'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32 },
+  Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34 },
+  Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, also: ['Black', 'Navy Blue'] },
+  'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2 },
+  'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52 },
+  Lavender: { color: '#a3a2c8', linen: [0.142, 0.123], paint: 0.26 },
+  Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62 },
+  Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29 },
+  Raspberry: { color: '#5c0a30', linen: [0.068, 0.33], paint: 0.49 },
+  Red: { color: '#5a0006', linen: [0.07, 0.338], paint: 0.51 },
+  'Deep Coral': { color: '#ae3f3f', linen: [0.093, 0.182], paint: 0.27, also: ['Black', 'Navy Blue'] },
+  'Rosy Coral': { color: '#b9545a', linen: [0.099, 0.164], paint: 0.24, also: ['Black', 'Navy Blue', 'White'] },
+  'Dusty Coral': { color: '#b76e65', linen: [0.104, 0.15], paint: 0.22, also: ['Black', 'Navy Blue', 'White'] },
+  Taupe: { color: '#b5a397', linen: [0.144, 0.123], paint: 0.18 },
+};
+const INKS = {
+  Black: '#000000',
+  'Navy Blue': '#0a1a44',
+  'Light Blue': '#a9c8e2',
+  White: '#ffffff',
+  'Light Pink': '#ffe3ea',
+  'Light Gray': '#e4e6e8',
+};
+// To add a font: save its files in vendor/, add them to css/tailwind.css and sw.js, and add a line here.
+const FONTS = {
+  'Open Sans': '"Open Sans", system-ui, sans-serif',
+  Serif: '"Noto Serif", ui-serif, serif',
+  Optima: 'Optima, Candara, sans-serif', // comes with the iPhone
+};
+const TEXTURES = ['Linen', 'Painted Wall', 'Off'];
+const THICKNESSES = { Light: 300, Medium: 500, Bold: 700 };
+const LINES = { Close: 1.3, Normal: 1.6, Roomy: 1.95 };
+const LETTERS = { Close: '-0.025em', Normal: '0em', Roomy: '0.06em' };
+const SIZE = { min: 16, max: 26 }; // under 16, iPhones zoom in when typing starts
+
+// A wall paint finish, drawn in code. The color and strength are filled in for each background.
+const PAINT = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'500\' height=\'1000\'%3E%3Cfilter id=\'p\' x=\'0\' y=\'0\' width=\'100%25\' height=\'100%25\' color-interpolation-filters=\'sRGB\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.75\' numOctaves=\'2\' seed=\'5\' stitchTiles=\'stitch\'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=\'linear\' slope=\'3.5\' intercept=\'-1.25\'/%3E%3C/feComponentTransfer%3E%3CfeDiffuseLighting lighting-color=\'%23003158\' surfaceScale=\'.5\' diffuseConstant=\'1.1\'%3E%3CfeDistantLight azimuth=\'235\' elevation=\'65\'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width=\'500\' height=\'1000\' filter=\'url(%23p)\'/%3E%3C/svg%3E';
+
+const CHOICES = {
+  background: Object.keys(BACKGROUNDS), texture: TEXTURES, ink: Object.keys(INKS), font: Object.keys(FONTS),
+  thickness: Object.keys(THICKNESSES), lines: Object.keys(LINES), letters: Object.keys(LETTERS),
+};
+const READABLE = 4.5; // the usual lowest contrast for text
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+// Text colors that are too hard to read on a background aren't offered.
+function inksFor(background) {
+  const { color, also = [] } = BACKGROUNDS[background];
+  return CHOICES.ink.filter((ink) => also.includes(ink) || contrast(INKS[ink], color) >= READABLE);
+}
+
+// Keeps only choices that exist.
+function known(saved) {
+  const result = {};
+  for (const [key, names] of Object.entries(CHOICES)) if (names.includes(saved?.[key])) result[key] = saved[key];
+  if (Number.isInteger(saved?.size)) result.size = Math.min(SIZE.max, Math.max(SIZE.min, saved.size));
+  return result;
+}
+
+function read() {
+  try {
+    return JSON.parse(localStorage.getItem('settings'));
+  } catch {
+    return null;
+  }
+}
+
+const saved = read();
+const app = { ...DEFAULTS, ...known(saved?.app) };
+const pages = Object.fromEntries(Object.entries(saved?.pages ?? {}).map(([place, choices]) => [place, known(choices)]));
+
+// Every choice for a place: 'app', or the name of a page. A text color that can't be read there gives way to one that can.
+function settingsFor(place) {
+  const settings = { ...app, ...pages[place] };
+  if (!inksFor(settings.background).includes(settings.ink)) {
+    const { color } = BACKGROUNDS[settings.background];
+    settings.ink = contrast(INKS.White, color) > contrast(INKS.Black, color) ? 'White' : 'Black';
+  }
+  return settings;
+}
+
+// Optima has no medium, so a hairline around the letters thickens it.
+const hairline = (font, thickness) => (font === 'Optima' && thickness === 'Medium' ? '0.4px' : '0');
+
+function styleFor(place) {
+  const settings = settingsFor(place);
+  const { color, linen, paint } = BACKGROUNDS[settings.background];
+  const ink = INKS[settings.ink];
+  const isDark = luminance(color) < 0.18;
+  const strength = contrast(ink, color);
+  const faded = strength < 4.6 ? 100 : strength < 9 ? 90 : 78;
+  const look = {
+    '--color-surface': color,
+    '--color-ink': ink,
+    '--color-muted': `color-mix(in srgb, ${ink} ${faded}%, transparent)`,
+    '--color-line': `color-mix(in srgb, ${ink} 30%, transparent)`,
+    '--shine': isDark ? 0.08 : 0.26,
+    '--edge': isDark ? 0.14 : 0.42,
+    '--font-sans': FONTS[settings.font],
+    '--size': `${settings.size}px`,
+    '--thickness': THICKNESSES[settings.thickness],
+    '--hairline': hairline(settings.font, settings.thickness),
+    '--lines': LINES[settings.lines],
+    '--letters': LETTERS[settings.letters],
+  };
+  if (settings.texture === 'Painted Wall') {
+    const wall = PAINT.replace(/lighting-color='%23\w+'/, `lighting-color='%23${color.slice(1)}'`)
+      .replace(/surfaceScale='[\d.]+'/, `surfaceScale='${paint}'`);
+    look['--texture'] = `url("${wall}")`;
+    look['--tile'] = '500px 1000px';
+  } else if (settings.texture === 'Off' || linen) {
+    look['--texture'] = 'none';
+  } // otherwise css/tailwind.css shows the linen made for Beige
+  if (settings.texture === 'Linen' && linen) [look['--threads-light'], look['--threads-dark']] = linen;
+
+  look['color-scheme'] = isDark ? 'dark' : 'light';
+  return Object.entries(look).map(([name, value]) => `${name}: ${value}`).join('; ');
+}
+
+function store() {
+  try {
+    localStorage.setItem('settings', JSON.stringify({ app, pages }));
+    localStorage.setItem('looks', JSON.stringify(Object.fromEntries(['app', ...Object.keys(pages)].map((place) => [place, styleFor(place)]))));
+    navigator.storage?.persist?.();
+  } catch (error) {
+    console.error(error); // the choice still works until the app is closed
+  }
+}
+
+// Puts on the look of a page. Home and Settings have the look of the app.
+export function wear(place) {
+  document.documentElement.style.cssText = styleFor(place);
+  document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(place).background].color;
+}
+
+// The list of settings for a place. Returns its element, and a function that gets it ready to be shown.
+export function settingsList(place) {
+  const buttons = []; // every choice in the list, as { key, name, button }
+
+  function choose(key, value) {
+    if (place === 'app') app[key] = value;
+    else pages[place] = { ...pages[place], [key]: value };
+    update();
+  }
+
+  function update() {
+    wear(place);
+    mark();
+    store();
+  }
+
+  function choice(key, name, className, look, ...inside) {
+    const button = el('button', { type: 'button', class: className, style: look, 'aria-label': name, on: { click: () => choose(key, name) } }, ...inside);
+    buttons.push({ key, name, button });
+    return button;
+  }
+
+  const dots = (key, names, color) => el('div', { class: '-mx-2 grid grid-cols-[repeat(6,2.75rem)] justify-between gap-y-1' },
+    ...names.map((name) => choice(key, name, 'dot', '', el('span', { style: `background: ${color(name)}` }))));
+
+  const bubbles = (key, look = () => '') => el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 py-1.5' },
+    ...CHOICES[key].map((name) => choice(key, name, 'glass', look(name), name)));
+
+  function sizeSlider() {
+    const slider = el('input', {
+      type: 'range', class: 'slider', ...SIZE, 'aria-label': 'Text size',
+      on: { input: () => choose('size', Number(slider.value)) },
+    });
+    buttons.push({ key: 'size', slider });
+    return el('div', { class: 'flex items-center gap-3.5' },
+      el('span', { class: 'text-[15px]', 'aria-hidden': 'true' }, 'A'), slider, el('span', { class: 'text-[26px]', 'aria-hidden': 'true' }, 'A'));
+  }
+
+  const SECTIONS = {
+    Background: () => [dots('background', CHOICES.background, (name) => BACKGROUNDS[name].color)],
+    Texture: () => [bubbles('texture')],
+    'Text Color': () => [dots('ink', CHOICES.ink, (name) => INKS[name])],
+    Font: () => [bubbles('font', (name) => `font-family: ${FONTS[name]}`)],
+    'Text Size': () => [sizeSlider()],
+    Thickness: () => [bubbles('thickness', (name) => `font-weight: ${THICKNESSES[name]}`)],
+    'Line Spacing': () => [
+      el('p', { class: 'mb-1.5 leading-(--lines)' }, 'The rain had stopped by morning, and the town smelled of wet leaves.'),
+      bubbles('lines'),
+    ],
+    'Character Spacing': () => [bubbles('letters', (name) => `letter-spacing: ${LETTERS[name]}`)],
+  };
+
+  const sections = Object.entries(SECTIONS).map(([name, choices], i) => {
+    const content = el('div', { id: `${place}-setting-${i}`, class: 'pt-0.5 pb-5', hidden: '' }, ...choices());
+    const button = el('button', { type: 'button', class: 'drop-down', 'aria-expanded': 'false', 'aria-controls': content.id }, name, arrow());
+    const open = (isOpen) => {
+      content.hidden = !isOpen;
+      button.setAttribute('aria-expanded', String(isOpen));
+    };
+    button.addEventListener('click', () => open(content.hidden));
+    return { open, nodes: [button, content] };
+  });
+  // Goes back to following the main Settings. Only shown on a page where something was changed.
+  const reset = el('button', {
+    type: 'button', class: 'glass my-4',
+    on: {
+      click: () => {
+        delete pages[place];
+        update();
+      },
+    },
+  }, 'Use Main Settings');
+
+  // Shows which choices are on, and only the text colors that suit the background.
+  function mark() {
+    const settings = settingsFor(place);
+    const inks = inksFor(settings.background);
+    reset.hidden = !Object.keys(pages[place] ?? {}).length;
+    for (const { key, name, button, slider } of buttons) {
+      if (slider) {
+        slider.value = settings.size;
+        continue;
+      }
+      button.setAttribute('aria-pressed', String(settings[key] === name));
+      if (key === 'ink') button.hidden = !inks.includes(name);
+      if (key === 'thickness') button.style.webkitTextStrokeWidth = hairline(settings.font, name);
+      if (key === 'font') button.style.webkitTextStrokeWidth = hairline(name, settings.thickness);
+    }
+  }
+
+  const element = el('div', {}, ...sections.flatMap(({ nodes }) => nodes), reset);
+
+  // Every drop-down starts closed each time the list is shown.
+  function show() {
+    for (const { open } of sections) open(false);
+    mark();
+  }
+  return { element, show };
+}
+
+if (saved) store(); // in case an update to the app changed a shade

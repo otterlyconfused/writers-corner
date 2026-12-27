@@ -1,34 +1,208 @@
 /* Source styles. Run scripts/build-css.sh to generate styles.css.
-   Only the background is chosen so far. Add other colors and fonts to @theme as they are settled. */
+   The values here are the starting look. js/settings.js replaces them with what is chosen in Settings. */
 @import "tailwindcss" source(none);
 @source "../index.html";
 @source "../js";
 
-/* Very faded linen beige. The surface color is also in index.html and manifest.webmanifest. */
-@theme {
-  --color-surface: #f0e9dc;
-  --color-panel: #faf7f0; /* the menu */
-  --color-line: #ded4c2; /* thin dividing lines */
+@font-face {
+  font-family: "Open Sans";
+  src: url("../vendor/open-sans/open-sans.woff2") format("woff2");
+  font-weight: 300;
+  font-display: block;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url("../vendor/open-sans/open-sans-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url("../vendor/open-sans/open-sans-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../vendor/noto-serif/noto-serif.woff2") format("woff2");
+  font-weight: 300;
+  font-display: block;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../vendor/noto-serif/noto-serif-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../vendor/noto-serif/noto-serif-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
 }
 
-/* The linen behind the page, drawn by scripts/make-linen.py. It is a layer of its own that stays still while the page scrolls over it, because
-   iPhones ignore background-attachment: fixed. It reaches past the screen, so no edge shows when a page bounces. */
-@utility linen-behind {
-  &::before {
+/* Beige is also in index.html, manifest.webmanifest and js/settings.js. */
+@theme {
+  --color-surface: #f0e9dc;
+  --color-ink: #000000;
+  --color-muted: rgb(0 0 0 / 0.78); /* choices that aren't picked */
+  --color-line: rgb(0 0 0 / 0.3); /* thin outlines */
+  --font-sans: "Open Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+    --size: 18px;
+    --thickness: 300;
+    --hairline: 0;
+    --lines: 1.6; /* line spacing, for writing */
+    --letters: 0em;
+    --shine: 0.26; /* how bright the glass is, and its edge */
+    --edge: 0.42;
+    background: var(--color-surface);
+  }
+
+  body {
+    height: 100dvh;
+    overflow: hidden; /* only the pages scroll */
+    color: var(--color-ink);
+    font-size: var(--size);
+    font-weight: var(--thickness);
+    line-height: 1.4;
+    letter-spacing: var(--letters);
+    -webkit-text-stroke: var(--hairline) currentcolor;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The background: three still layers behind the pages. The first is a picture of its own (Beige linen, or the painted
+     wall). The others are see-through light and dark linen threads, which go over any other color.
+     The images are drawn by scripts/make-linen.py and scripts/match-linen.py. */
+  body::before,
+  html::before,
+  body::after {
     content: "";
     position: fixed;
-    inset: -10rem 0;
+    inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: url("../images/linen.webp") 0 0 / 400px 400px;
+    background-size: 400px 400px;
+  }
+
+  body::before {
+    background-image: var(--texture, url("../images/linen.webp"));
+    background-size: var(--tile, 400px 400px);
+  }
+
+  html::before {
+    background-image: url("../images/linen-light.webp");
+    opacity: var(--threads-light, 0);
+  }
+
+  body::after {
+    background-image: url("../images/linen-dark.webp");
+    opacity: var(--threads-dark, 0);
   }
 }
 
-/* Page padding that stays clear of the screen cutout and home bar. */
-@utility p-safe {
-  padding:
-    calc(env(safe-area-inset-top) + 1rem)
-    calc(env(safe-area-inset-right) + 1rem)
-    calc(env(safe-area-inset-bottom) + 1rem)
-    calc(env(safe-area-inset-left) + 1rem);
+/* A page. Its words scroll over the still background, and fade out before they reach the clock. */
+@utility page {
+  height: 100dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--safe-top) + 1rem) 1.5rem calc(var(--safe-bottom) + 1rem);
+  mask-image: linear-gradient(transparent calc(var(--safe-top) - 13px), #000 calc(var(--safe-top) + 7px));
+}
+
+/* A name with a little arrow that flips when it is open. */
+@utility drop-down {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.5rem;
+  text-align: left;
+
+  &[aria-expanded="true"] > svg {
+    rotate: 180deg;
+  }
+}
+
+@utility menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 3rem;
+  text-align: left;
+}
+
+/* A color to pick: a plain, flat dot, with a ring around the one that is on. */
+@utility dot {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+
+  & > span {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  &[aria-pressed="true"] > span {
+    box-shadow:
+      0 0 0 3px var(--color-surface),
+      0 0 0 4.5px var(--color-ink);
+  }
+}
+
+/* Any other choice: a tiny bubble of clear glass, kept very soft. */
+@utility glass {
+  position: relative;
+  padding: 5px 13px;
+  border: 1px solid rgb(255 255 255 / var(--edge));
+  border-radius: 99px;
+  background: linear-gradient(rgb(255 255 255 / var(--shine)), rgb(255 255 255 / 0.02) 60%, rgb(255 255 255 / calc(var(--shine) * 0.4)));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / var(--edge)),
+    0 1px 3px rgb(0 0 0 / 0.06);
+  color: var(--color-muted);
+  font-size: 0.86em;
+
+  /* Easier to tap than it looks. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+
+  &[aria-pressed="true"],
+  &[aria-expanded="true"] {
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / var(--edge)),
+      0 0 0 1px var(--color-line),
+      0 1px 3px rgb(0 0 0 / 0.06);
+    color: var(--color-ink);
+  }
+}
+
+/* A thin line with a small glass bead to slide. */
+@utility slider {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  appearance: none;
+  background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100% 1px no-repeat;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgb(255 255 255 / 0.8);
+    border-radius: 50%;
+    background: linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.35));
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  }
 }

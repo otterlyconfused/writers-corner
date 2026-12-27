@@ -2,7 +2,7 @@
 
 A private writing app that runs on iPhone as a Home Screen web app. It is for journaling, and just as much for planning and writing short stories and books, so plan for long pieces of writing and not only short entries.
 
-**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly five items: Journaling, Rant Space, Writing Projects, Writing Notes and Settings. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: its icon, the rest of its look, what else the home page shows, what each of the four writing places is like, and what Settings can change. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
+**Status:** the home page shows the app's name and, under it, Menu (`js/menu.js`), which drops down with exactly five items: Journaling, Rant Space, Writing Projects, Writing Notes and Settings. Settings (`js/settings.js`) changes how the whole app looks: background, texture (linen, painted wall or off), text color, font, text size, thickness, line spacing and character spacing. Choices apply as soon as they are tapped and are remembered. Each of the four writing pages (`js/pages.js`) has a Page Settings button with all the same choices, which change only that page; anything not changed there follows the main Settings, and Use Main Settings undoes the page's changes. The writing pages have nowhere to write yet, and no writing can be saved. The app works offline. Still to decide: its icon, the lettering of its name, what else the home page shows, and what each writing page is like. More fonts will be added. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -44,7 +44,8 @@ Plain HTML and JavaScript modules, styled with Tailwind CSS v4. There is no pack
 - `css/tailwind.css`: Tailwind source and custom utilities. Edit this one.
 - `css/styles.css`: generated. Never edit it by hand.
 - `scripts/build-css.sh`: builds the CSS. It downloads Tailwind into the gitignored `.tools/` folder the first time.
-- `images/linen.webp`: the background, drawn thread by thread by `scripts/make-linen.py` (needs Python with numpy and Pillow, only to redraw it). It repeats, so its edges must match.
+- `images/linen.webp`: the beige linen, drawn thread by thread by `scripts/make-linen.py`. `images/linen-light.webp` and `images/linen-dark.webp` are its threads on their own, for every other color, made by `scripts/match-linen.py`, which also works out how strong they must be. The scripts need Python with numpy and Pillow, and only to redraw the linen.
+- `vendor/open-sans/`, `vendor/noto-serif/`: the fonts, with their licenses. Optima comes with the iPhone.
 - `sw.js`: offline support. Add every new app file to `APP_FILES`, or it may be missing offline.
 - `manifest.webmanifest`: Home Screen name. There is no icon yet; add `icons/` and list them here and in `index.html` when it is chosen.
 
@@ -52,7 +53,7 @@ Rules:
 
 - Run `scripts/build-css.sh` after changing any class name or `css/tailwind.css`, and commit the result. Without this, new styles silently don't appear.
 - Write class names out in full in `index.html` or `js/`. Tailwind can't find names assembled from pieces, such as `bg-${color}-500`. If classes go anywhere else, add an `@source` line.
-- Once colors and fonts are chosen, put them in `@theme` and always use them from there, never a fixed value.
+- The colors and fonts in `css/tailwind.css` are the starting look, and `js/settings.js` replaces them, so always use the theme colors, never a fixed one.
 - Use relative URLs (`js/app.js`, not `/js/app.js`). The live app will be in a subfolder.
 - Libraries are fine when they save real work. Save a copy in `vendor/`; never load from a CDN.
 - Only Safari on current iOS matters, so use modern web features freely.
@@ -60,7 +61,7 @@ Rules:
 
 ## App data
 
-Nothing is stored yet. When it is, entries will exist only on the phone, in IndexedDB. There is no server copy, so losing data is the worst bug this app can have.
+Only the look is stored so far, in `localStorage` (described at the top of `js/settings.js`). Include it in backups when they are built. Writing will exist only on the phone, in IndexedDB. There is no server copy, so losing data is the worst bug this app can have.
 
 - Nothing personal leaves the phone: no analytics, trackers or outside requests.
 - Describe the data format at the top of the file that opens the database (`js/db.js`).
@@ -80,19 +81,22 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 ## Design basics
 
-The background is a very faded linen beige that looks like real woven cloth, which stays still while the page scrolls (`bg-surface` with `linen-behind`). The rest of the look is not designed yet: the black text, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
+The app starts as very faded beige that looks like real woven linen, with black Open Sans Light text. The weave shows equally on every color. The lettering of the app's name is still a stand-in. Design the rest with the user. Don't bring in the look, wording or features of any other app unless asked. Record choices here as they are made.
 
 Chosen so far:
 
 - Minimal, everywhere: short, quiet lists and few words. Drop-downs have a little arrow right next to the name, start closed, and any number can be open at once.
 - The background never moves. On every page, only the text scrolls, over it.
-- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. The one exception is the choices in Settings: each is a tiny, see-through bubble that looks like clear glass, very soft and low in contrast. The color choices are not glass, only plain, flat dots.
+- Every page has its own Page Settings button, including any page added later.
+- Each line in a list of settings is only a name and its arrow, not the current choice.
+- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. The one exception is choices and buttons: each is a tiny, see-through bubble that looks like clear glass, very soft and low in contrast. The color choices are not glass, only plain, flat dots.
 
 These are only what any iPhone app needs:
 
 - Keep content clear of the screen cutout and home bar with `env(safe-area-inset-*)` (`p-safe`).
 - Keep tap areas at least 44px high, and contrast readable.
 - Keep input text at 16px or larger, or iOS zooms in.
+- Speech to text must work everywhere words are typed. The keyboard's microphone does this in ordinary text fields, so use a plain `textarea`, never replace or rewrite its text while someone is typing or speaking, and save from its `input` event. Dictated words can change a moment after they appear.
 - Allow the phone's autocorrect, spell check and capitals wherever words are typed.
 
 ## Before you push

@@ -9,8 +9,19 @@ const APP_FILES = [
   'manifest.webmanifest',
   'css/styles.css',
   'images/linen.webp',
+  'images/linen-light.webp',
+  'images/linen-dark.webp',
   'js/app.js',
+  'js/dom.js',
   'js/menu.js',
+  'js/pages.js',
+  'js/settings.js',
+  'vendor/open-sans/open-sans.woff2',
+  'vendor/open-sans/open-sans-medium.woff2',
+  'vendor/open-sans/open-sans-bold.woff2',
+  'vendor/noto-serif/noto-serif.woff2',
+  'vendor/noto-serif/noto-serif-medium.woff2',
+  'vendor/noto-serif/noto-serif-bold.woff2',
 ];
 
 self.addEventListener('install', (event) => {

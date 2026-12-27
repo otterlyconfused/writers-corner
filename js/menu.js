@@ -1,16 +1,13 @@
-// The drop-down menu on the home page.
+// The drop-down menu under the title on the home page.
+import { arrow } from './dom.js';
+
 const button = document.getElementById('menu-button');
 const menu = document.getElementById('menu');
+button.append(arrow());
 
-function setOpen(open) {
-  menu.toggleAttribute('data-open', open);
-  button.setAttribute('aria-expanded', String(open));
+export function openMenu(isOpen) {
+  menu.hidden = !isOpen;
+  button.setAttribute('aria-expanded', String(isOpen));
 }
 
-button.addEventListener('click', () => setOpen(!menu.hasAttribute('data-open')));
-
-// A tap on an item or anywhere else closes it. pointerdown, because iPhones don't send clicks from empty space.
-document.addEventListener('pointerdown', (event) => {
-  if (!button.contains(event.target) && !menu.contains(event.target)) setOpen(false);
-});
-menu.addEventListener('click', () => setOpen(false));
+button.addEventListener('click', () => openMenu(menu.hidden));
