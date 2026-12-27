@@ -23,6 +23,7 @@ const APP_FILES = [
   'js/pages.js',
   'js/place.js',
   'js/settings.js',
+  'js/tags.js',
   'js/time.js',
   'js/writing.js',
   'vendor/open-sans/open-sans.woff2',

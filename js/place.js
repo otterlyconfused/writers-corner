@@ -1,13 +1,15 @@
 // One of the writing places, such as Journaling: a list of its folders and pages, and the page that is open.
 // The address says which: #journaling is the list, #journaling/ID is a page.
 // Writing Notes has more: #writing-notes/ID can also be the list of one folder, #writing-notes/grid is everything as tiles
-// (js/grid.js), and #writing-notes/grid/ID is the tiles of one folder.
+// (js/grid.js), and #writing-notes/grid/ID is the tiles of one folder. #writing-notes/tags is every tag (js/tags.js), and
+// #writing-notes/tags/NAME is one of them.
 import { flush, folders, load, remove, save, writings } from './db.js';
 import { el } from './dom.js';
 import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
 import { reveal, travel } from './motion.js';
 import { settingsList } from './settings.js';
+import { allTags, preview } from './tags.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
 
@@ -31,11 +33,12 @@ const nameOf = ({ title, text }) => title?.trim() || text.trim().split('\n')[0].
 export function writingPlace(place, title) {
   const isDated = DATED.includes(place);
   const hasGrid = WITH_GRID.includes(place);
+  const openTags = new Set(); // names
   const openFolders = new Set(); // ids. They stay open while a page is read, and when coming back.
   const rowsOf = new Map(); // what is drawn inside each folder, by id
   let isDeletedOpen = false;
   let here = null; // the folder whose list is shown, where folders have a page of their own
-  let view = 'list'; // or grid, or page
+  let view = 'list'; // or grid, or tags, or page
   let lastList = `#${place}`; // the address of the list or grid shown last. The arrow on a page goes back there.
   const scrolls = new Map(); // how far each list and grid was scrolled, by address
   let visits = 0;
@@ -47,7 +50,10 @@ export function writingPlace(place, title) {
   const back = document.querySelector('main[data-page="settings"] a').cloneNode(true);
   const writing = writingSpace(main, isDated);
 
-  const settings = settingsList(place, { before: [writing.typing], changed: writing.refit });
+  const settings = settingsList(place, { before: [writing.typing], changed: () => {
+    writing.refit();
+    fitLine();
+  } });
   settings.element.id = `${place}-settings`;
   const button = el('button', { type: 'button', class: 'glass', 'aria-controls': settings.element.id }, 'Page Settings');
   function openSettings(isOpen, isSmooth = false) {
@@ -133,8 +139,9 @@ export function writingPlace(place, title) {
     rowsOf.clear();
     if (hasGrid) {
       const add = (name, make) => el('button', { type: 'button', class: 'glass', on: { click: () => make(here) } }, name);
-      list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-5' },
-        add('New Page', newPage), add('New Folder', newFolder), el('a', { class: 'glass', href: grid.address(folders.get(here)) }, 'Grid Layout')),
+      list.replaceChildren(el('div', { class: 'one-line pt-2 pb-5' },
+        add('New Page', newPage), add('New Folder', newFolder), ...(here ? [] : [el('a', { class: 'glass', href: `#${place}/tags` }, 'Tags')]),
+        el('a', { class: 'glass', href: grid.address(folders.get(here)) }, 'Grid Layout')),
       contents(here), ...(here ? [] : recentlyDeleted()));
       return;
     }
@@ -174,6 +181,16 @@ export function writingPlace(place, title) {
     list.replaceChildren(el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-4' }, ...buttons), where, contents(null), ...recentlyDeleted());
   }
 
+  // The buttons of Writing Notes stay on one line: their words get smaller until they fit, whatever the font and size.
+  function fitLine() {
+    const line = list.querySelector('.one-line');
+    if (!line || main.hidden || list.hidden) return;
+    const isTooWide = () => line.lastElementChild.getBoundingClientRect().right > line.getBoundingClientRect().right + 0.5;
+    line.style.fontSize = '';
+    for (let size = 0.98; isTooWide() && size > 0.3; size -= 0.02) line.style.fontSize = `${size}em`;
+  }
+  document.fonts.addEventListener('loadingdone', fitLine);
+
   const itemOf = (row) => writings.get(row.dataset.row) ?? folders.get(row.dataset.row);
   const holding = holdable(list, main, { held: rename, dropped: moveTo });
 
@@ -204,13 +221,17 @@ export function writingPlace(place, title) {
     return el('div', { 'data-folder': '' }, name, inside);
   }
 
+  function folderLabel(name) {
+    const label = el('span', { class: 'flex min-w-0 items-center gap-2.75' }, el('span', { class: 'truncate' }, name));
+    label.insertAdjacentHTML('afterbegin', FOLDER_ICON);
+    return label;
+  }
+
   function folderWithPage(folder) {
     const isEmpty = !inFolder(folder.id).length;
     const inside = contents(folder.id);
-    const label = el('span', { class: 'flex min-w-0 items-center gap-2.75' }, el('span', { class: 'truncate' }, folder.name));
-    label.insertAdjacentHTML('afterbegin', FOLDER_ICON);
     const name = el('button', { type: 'button', class: 'flex min-h-12.5 min-w-0 flex-1 items-center justify-between gap-4 text-left', 'data-row': folder.id },
-      label, el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
+      folderLabel(folder.name), el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
     if (isEmpty) name.setAttribute('data-empty', '');
     const arrow = el('a', { href: `#${place}/${folder.id}`, 'aria-label': `Open ${folder.name}`, class: 'flex w-11 shrink-0 items-center justify-end text-muted' });
     arrow.innerHTML = FOLDER_ARROW;
@@ -227,6 +248,29 @@ export function writingPlace(place, title) {
     open(!isEmpty && openFolders.has(folder.id));
     return el('div', { 'data-folder': '' }, el('div', { class: 'flex' }, name, arrow), inside);
   }
+
+  // Every tag is a folder that makes itself. A tap drops down its notes, and the arrow opens it as a page of its own.
+  function tagRow([tag, notes]) {
+    const inside = el('div', { class: 'pl-8.5' }, ...notes.map((note) => taggedRow(note, tag)));
+    const name = el('button', { type: 'button', class: 'flex min-h-12.5 min-w-0 flex-1 items-center justify-between gap-4 text-left' },
+      folderLabel(`#${tag}`), el('span', { class: 'text-muted' }, String(notes.length)));
+    const arrow = el('a', { href: `#${place}/tags/${encodeURIComponent(tag)}`, 'aria-label': `Open #${tag}`, class: 'flex w-11 shrink-0 items-center justify-end text-muted' });
+    arrow.innerHTML = FOLDER_ARROW;
+    const open = (isOpen, isSmooth = false) => {
+      reveal(inside, isOpen, isSmooth);
+      name.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) openTags.add(tag);
+      else openTags.delete(tag);
+    };
+    name.addEventListener('click', () => open(name.getAttribute('aria-expanded') === 'false', true));
+    open(openTags.has(tag));
+    return el('div', {}, el('div', { class: 'flex' }, name, arrow), inside);
+  }
+
+  // A note in a tag: its title, if it has one, and the words around the tag.
+  const taggedRow = (note, tag) => el('a', { class: 'menu-item', href: `#${place}/${note.id}` }, el('span', { class: 'min-w-0 py-2' },
+    ...(note.title?.trim() ? [el('span', { class: 'block truncate' }, note.title.trim())] : []),
+    el('span', { class: 'preview' }, ...preview(note, tag))));
 
   const nameField = (label, value) => {
     const input = el('input', {
@@ -389,6 +433,7 @@ export function writingPlace(place, title) {
   function redraw() {
     const { scrollTop } = main;
     drawList();
+    fitLine();
     main.scrollTop = scrollTop;
   }
 
@@ -490,6 +535,26 @@ export function writingPlace(place, title) {
     heading.hidden = false;
     drawList();
     list.hidden = false;
+    fitLine();
+    main.scrollTop = scrolls.get(lastList) ?? 0;
+  }
+
+  // tag: the one to show. Without one: all of them.
+  function showTags(tag) {
+    view = 'tags';
+    const tags = allTags(everythingIn(null).filter(isPage));
+    const found = tags.find(([name]) => name === tag);
+    lastList = `#${place}/tags${found ? `/${encodeURIComponent(tag)}` : ''}`;
+    closePage();
+    grid.close();
+    back.href = `#${place}${found ? '/tags' : ''}`;
+    topRow.hidden = false;
+    heading.textContent = found ? `#${tag}` : 'Tags';
+    heading.hidden = false;
+    if (found) list.replaceChildren(...found[1].map((note) => taggedRow(note, tag)));
+    else if (tags.length) list.replaceChildren(...tags.map(tagRow));
+    else list.replaceChildren(el('p', { class: 'text-muted' }, 'Type # before a word in a note, such as #sunrise, and it shows up here.'));
+    list.hidden = false;
     main.scrollTop = scrolls.get(lastList) ?? 0;
   }
 
@@ -505,7 +570,7 @@ export function writingPlace(place, title) {
   }
 
   // Call when the place is on the screen, because paragraphs have to be measured.
-  async function show(id, inGrid) {
+  async function show(id, inside) {
     const visit = visits += 1;
     try {
       await load();
@@ -520,8 +585,9 @@ export function writingPlace(place, title) {
     if (visit !== visits || main.hidden) return;
     const isHere = (record) => record?.place === place && !record.deleted;
     const record = writings.get(id);
-    const folder = hasGrid ? folders.get(id === 'grid' ? inGrid : id) : undefined;
+    const folder = hasGrid ? folders.get(id === 'grid' ? inside : id) : undefined;
     if (isHere(record)) showPage(record);
+    else if (hasGrid && id === 'tags') showTags(inside && decodeURIComponent(inside));
     else if (hasGrid && id === 'grid') showGrid(isHere(folder) ? folder : undefined);
     else showList(isHere(folder) ? folder : undefined);
   }

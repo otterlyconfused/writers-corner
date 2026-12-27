@@ -14,26 +14,27 @@ const DEFAULTS = {
 // every color as on Beige, which is a picture of its own. paint: how strong the painted wall is.
 // band: the line on a folder's tile, where bandFor doesn't make it. icon: the folder icon, or a pale tint if there is none.
 // isFilled: the folder icon is filled in.
+// tag: the words of a tag, the same whatever the text color is.
 // also: text colors that are a little hard to read there, but were asked for.
 const BACKGROUNDS = {
-  Beige: { color: '#f0e9dc', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
-  Blue: { color: '#12375f', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
-  'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#17293f', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
-  'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
-  'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32, icon: '#132537', isFilled: true },
-  Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34, band: '#00394d', icon: '#002231', isFilled: true },
-  Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, icon: '#1a4035', isFilled: true, also: ['Black', 'Navy Blue'] },
-  'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2, icon: '#55644a', isFilled: true },
-  'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52, isFilled: true },
-  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#394d8f', icon: '#2b3b78', isFilled: true },
-  Lavender: { color: '#9896be', linen: [0.125, 0.131], paint: 0.26, icon: '#605e83', isFilled: true },
-  Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62, icon: '#794874', isFilled: true },
-  Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29, icon: '#4e1635', isFilled: true },
-  Raspberry: { color: '#5c0a30', linen: [0.068, 0.33], paint: 0.49, icon: '#9c4866', isFilled: true },
-  Red: { color: '#5a0006', linen: [0.07, 0.338], paint: 0.51, band: '#8d585c', icon: '#8d585c', isFilled: true },
-  'Rosy Coral': { color: '#b9545a', linen: [0.099, 0.164], paint: 0.24, band: '#8c2d37', icon: '#7f202d', isFilled: true, also: ['Navy Blue', 'White'] },
-  'Dusty Coral': { color: '#b76e65', linen: [0.104, 0.15], paint: 0.22, icon: '#7a3731', isFilled: true, also: ['Black', 'Navy Blue', 'White'] },
-  Taupe: { color: '#b5a397', linen: [0.144, 0.123], paint: 0.18, icon: '#5a4338' },
+  Beige: { color: '#f0e9dc', tag: '#8e6052', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
+  Blue: { color: '#12375f', tag: '#85bcfd', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
+  'Dusty Blue': { color: '#4a7a97', tag: '#b5e1fd', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#17293f', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
+  'Lake Blue': { color: '#14709b', tag: '#74e4ff', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
+  'Blue-Gray': { color: '#43576b', tag: '#98e0fb', linen: [0.067, 0.212], paint: 0.32, icon: '#132537', isFilled: true },
+  Teal: { color: '#00546b', tag: '#3df2ff', linen: [0.07, 0.227], paint: 0.34, band: '#00394d', icon: '#002231', isFilled: true },
+  Eucalyptus: { color: '#4f7568', tag: '#4ad6ae', linen: [0.082, 0.173], paint: 0.26, icon: '#1a4035', isFilled: true, also: ['Black', 'Navy Blue'] },
+  'Sage Green': { color: '#8c9c80', tag: '#e6ffb8', linen: [0.121, 0.133], paint: 0.2, icon: '#55644a', isFilled: true },
+  'Forest Green': { color: '#063618', tag: '#76ca8a', linen: [0.053, 0.345], paint: 0.52, isFilled: true },
+  Periwinkle: { color: '#5d67a0', tag: '#97eafe', linen: [0.081, 0.176], paint: 0.27, band: '#394d8f', icon: '#2b3b78', isFilled: true },
+  Lavender: { color: '#9896be', tag: '#613587', linen: [0.125, 0.131], paint: 0.26, icon: '#605e83', isFilled: true },
+  Plum: { color: '#3f123c', tag: '#e47ddb', linen: [0.052, 0.411], paint: 0.62, icon: '#794874', isFilled: true },
+  Mulberry: { color: '#874a68', tag: '#ffcfe4', linen: [0.076, 0.196], paint: 0.29, icon: '#4e1635', isFilled: true },
+  Raspberry: { color: '#5c0a30', tag: '#fe87b0', linen: [0.068, 0.33], paint: 0.49, icon: '#9c4866', isFilled: true },
+  Red: { color: '#5a0006', tag: '#fd8379', linen: [0.07, 0.338], paint: 0.51, band: '#8d585c', icon: '#8d585c', isFilled: true },
+  'Rosy Coral': { color: '#b9545a', tag: '#ffc599', linen: [0.099, 0.164], paint: 0.24, band: '#8c2d37', icon: '#7f202d', isFilled: true, also: ['Navy Blue', 'White'] },
+  'Dusty Coral': { color: '#b76e65', tag: '#ffd3c0', linen: [0.104, 0.15], paint: 0.22, icon: '#7a3731', isFilled: true, also: ['Black', 'Navy Blue', 'White'] },
+  Taupe: { color: '#b5a397', tag: '#503d39', linen: [0.144, 0.123], paint: 0.18, icon: '#5a4338' },
 };
 const INKS = {
   Black: '#000000',
@@ -182,11 +183,11 @@ const hairline = (font, thickness) => (NO_MEDIUM.includes(font) && thickness ===
 
 function styleFor(place) {
   const settings = settingsFor(place);
-  const { color, linen, paint, band, icon, isFilled } = BACKGROUNDS[settings.background];
+  const { color, tag, linen, paint, band, icon, isFilled } = BACKGROUNDS[settings.background];
   const ink = INKS[settings.ink];
   const isDark = luminance(color) < 0.18;
-  const strength = contrast(ink, color);
-  const faded = strength < 4.6 ? 100 : strength < 9 ? 90 : 78;
+  // Light text on a very dark background needs more fading before it shows.
+  const faded = luminance(ink) > luminance(color) && contrast(ink, color) >= 9 ? 55 : 62;
   const look = {
     '--color-surface': color,
     '--color-ink': ink,
@@ -196,6 +197,7 @@ function styleFor(place) {
     '--edge': isDark ? 0.14 : 0.42,
     '--band': bandFor(settings.background),
     '--band-ink': band && contrast(band, INKS.White) < READABLE ? INKS.Black : INKS.White,
+    '--tag': tag,
     // The folder icon.
     '--folder': icon ?? `color-mix(in oklab, ${color} 45%, white)`,
     '--folder-fill': isFilled ? 1 : 0.14,

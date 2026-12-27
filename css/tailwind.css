@@ -46,7 +46,7 @@
 @theme {
   --color-surface: #f0e9dc;
   --color-ink: #000000;
-  --color-muted: rgb(0 0 0 / 0.78); /* choices that aren't picked */
+  --color-muted: rgb(0 0 0 / 0.62); /* choices that aren't picked */
   --color-line: rgb(0 0 0 / 0.3); /* thin outlines */
   --font-sans: "Open Sans", system-ui, sans-serif;
 }
@@ -59,6 +59,7 @@
     --thickness: 300;
     --band: #c9aea2;
     --band-ink: #000000;
+    --tag: #8e6052; /* tags in js/tags.js */
     --folder: #906d5f;
     --folder-fill: 0.14;
     --hairline: 0;
@@ -416,6 +417,38 @@
   width: 100%;
   min-height: 3rem;
   text-align: left;
+}
+
+/* The buttons at the top of Writing Notes, always on one line (fitLine in js/place.js). */
+@utility one-line {
+  display: flex;
+  gap: 5px;
+
+  & > .glass {
+    flex: none;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+}
+
+/* The words around a tag (js/tags.js). The tags in them have a color that goes with the background (js/settings.js). */
+@layer components {
+  .preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--color-muted);
+    font-size: 0.88em;
+
+    & mark {
+      background: none;
+      color: var(--tag);
+      text-decoration: underline 1px;
+      text-underline-offset: 3px;
+    }
+  }
 }
 
 /* A color to pick: a plain, flat dot, with a ring around the one that is on. */
