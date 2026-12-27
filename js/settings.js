@@ -16,16 +16,16 @@ const DEFAULTS = {
 // isFilled: the folder icon is filled in.
 // also: text colors that are a little hard to read there, but were asked for.
 const BACKGROUNDS = {
-  Beige: { color: '#f0e9dc', paint: 0.14, band: '#bb9d90', icon: '#906d5f' },
+  Beige: { color: '#f0e9dc', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
   Blue: { color: '#12375f', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
   'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#1a3f55', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
-  'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#062f47', isFilled: true, also: ['Navy Blue'] },
+  'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
   'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32 },
   Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34 },
   Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, also: ['Black', 'Navy Blue'] },
   'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2 },
   'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52, isFilled: true },
-  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#354a8c' },
+  Periwinkle: { color: '#5d67a0', linen: [0.081, 0.176], paint: 0.27, band: '#43589b' },
   Lavender: { color: '#9896be', linen: [0.125, 0.131], paint: 0.26 },
   Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62 },
   Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29 },
