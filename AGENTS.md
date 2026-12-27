@@ -82,6 +82,12 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 The background is a very faded linen beige that looks like real woven cloth, which stays still while the page scrolls (`bg-surface` with `linen-behind`). The rest of the look is not designed yet: the black text, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
 
+Chosen so far:
+
+- Minimal, everywhere: short, quiet lists, few words, and one thing open at a time.
+- The background never moves. On every page, only the text scrolls, over it.
+- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus.
+
 These are only what any iPhone app needs:
 
 - Keep content clear of the screen cutout and home bar with `env(safe-area-inset-*)` (`p-safe`).
