@@ -1,6 +1,6 @@
 # Journal
 
-A private journal that runs on iPhone as a Home Screen web app.
+A private writing app that runs on iPhone as a Home Screen web app. It is for journaling, and just as much for planning and writing short stories and books, so plan for long pieces of writing and not only short entries.
 
 **Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly four items: Journaling, Rant Space, Writing Projects and Writing Notes. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, its whole look, what else the home page shows, and what each of the four places is like. "Journal" is a working name. The app isn't published yet, and has no address.
 
