@@ -165,7 +165,8 @@ function askPassword() {
     if (wrong >= HINT_AFTER && words) hint.textContent = `Hint: ${words}`;
   };
   showHint();
-  pop(form(async () => {
+  const forgot = link('Forgot Password', askCode);
+  const asking = form(async () => {
     if (!field.value) return;
     const { salt, hash } = read();
     if (await scramble(field.value, salt) === hash) {
@@ -176,7 +177,19 @@ function askPassword() {
     field.value = '';
     message.textContent = 'That isn’t the password.';
     showHint();
-  }, field, message, hint, row(glass('Open'), link('Forgot Password', askCode))));
+  }, field, message, hint, row(forgot));
+  // The check mark over the number pad only closes the pad, so that is what opens the app. Tapping Forgot Password doesn't.
+  let isForgot = false;
+  forgot.addEventListener('pointerdown', () => {
+    isForgot = true;
+  });
+  field.addEventListener('focus', () => {
+    isForgot = false;
+  });
+  field.addEventListener('blur', () => {
+    if (field.value && !isForgot && asking.isConnected) asking.requestSubmit();
+  });
+  pop(asking);
 }
 
 function askCode() {
