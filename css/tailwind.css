@@ -499,6 +499,7 @@
     height: 100dvh;
     max-width: none;
     max-height: none;
+    padding-bottom: 66.67dvh; /* so the name and the button sit in the middle of the top third */
     color: inherit;
     background: none;
 
@@ -621,6 +622,7 @@
 }
 
 .gate[open] > .glass {
+  border-color: light-dark(#000, #fff); /* black on light backgrounds, white on dark ones */
   animation-delay: 0.08s;
 }
 
