@@ -13,12 +13,12 @@ const DEFAULTS = {
 // linen: how strong the light and dark threads are. Measured by scripts/match-linen.py, so the weave shows as much on
 // every color as on Beige, which is a picture of its own. paint: how strong the painted wall is.
 // band: the line on a folder's tile, and icon: the folder icon, where they aren't made from the background.
-// isFilled: the folder icon is filled in. isOutlined: its outline has the color of the line.
+// isFilled: the folder icon is filled in.
 // also: text colors that are a little hard to read there, but were asked for.
 const BACKGROUNDS = {
   Beige: { color: '#f0e9dc', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
   Blue: { color: '#12375f', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
-  'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#86acc2', isFilled: true, isOutlined: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
+  'Dusty Blue': { color: '#4a7a97', linen: [0.089, 0.164], paint: 0.25, band: '#2c566f', icon: '#86acc2', isFilled: true, also: ['Black', 'Navy Blue', 'White', 'Light Pink', 'Light Gray'] },
   'Lake Blue': { color: '#14709b', linen: [0.088, 0.177], paint: 0.26, band: '#0c5075', icon: '#9fcbe3', isFilled: true, also: ['Navy Blue'] },
   'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32 },
   Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34 },
@@ -183,7 +183,7 @@ const hairline = (font, thickness) => (NO_MEDIUM.includes(font) && thickness ===
 
 function styleFor(place) {
   const settings = settingsFor(place);
-  const { color, linen, paint, band, icon, isFilled, isOutlined } = BACKGROUNDS[settings.background];
+  const { color, linen, paint, band, icon, isFilled } = BACKGROUNDS[settings.background];
   const ink = INKS[settings.ink];
   const isDark = luminance(color) < 0.18;
   const strength = contrast(ink, color);
@@ -200,7 +200,6 @@ function styleFor(place) {
     // The folder icon.
     '--folder': icon ?? (lightness(ink) > 0.6 ? `color-mix(in oklab, ${color} 45%, white)` : bandFor(settings.background, true)),
     '--folder-fill': isFilled ? 1 : 0.14,
-    '--folder-edge': isOutlined ? 'var(--band)' : 'var(--folder)',
     '--font-sans': FONTS[settings.font],
     '--size': `${settings.size}px`,
     '--thickness': THICKNESSES[settings.thickness],
