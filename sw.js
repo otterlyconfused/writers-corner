@@ -9,6 +9,7 @@ const APP_FILES = [
   'manifest.webmanifest',
   'css/styles.css',
   'js/app.js',
+  'js/menu.js',
 ];
 
 self.addEventListener('install', (event) => {

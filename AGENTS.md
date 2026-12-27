@@ -2,7 +2,7 @@
 
 A private journal that runs on iPhone as a Home Screen web app.
 
-**Status:** only the foundation exists. The app opens to a plain, unstyled page with its name, and works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, its whole look, what the home page shows and what a journal entry holds. "Journal" is a working name. The app isn't published yet, and has no address.
+**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly five items: Journaling, Rant Space, Story Telling, Writing Notes and Books. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, its whole look, what else the home page shows, and what each of the five places is like. "Journal" is a working name. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -78,7 +78,7 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 ## Design basics
 
-The look is not designed yet: no colors, fonts, layout or style of buttons have been chosen. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
+The look is not designed yet: the black and white, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
 
 These are only what any iPhone app needs:
 
