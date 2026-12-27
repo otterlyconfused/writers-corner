@@ -18,6 +18,7 @@ const APP_FILES = [
   'js/dom.js',
   'js/grid.js',
   'js/holding.js',
+  'js/lock.js',
   'js/pages.js',
   'js/place.js',
   'js/settings.js',

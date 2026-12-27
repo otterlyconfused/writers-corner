@@ -1,5 +1,6 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
+import { protect, startLock } from './lock.js';
 import { writingPlace } from './place.js';
 import { settingsList, wear } from './settings.js';
 
@@ -17,7 +18,7 @@ const add = (name, main, place, show, hide = () => {}) => {
 };
 const page = (name) => document.querySelector(`main[data-page="${name}"]`);
 
-const list = settingsList('app', { after: [backup] });
+const list = settingsList('app', { after: [protect, backup] });
 page('settings').append(list.element);
 add('home', page('home'), 'app', () => {});
 add('settings', page('settings'), 'app', list.show);
@@ -51,3 +52,4 @@ view.addEventListener('resize', fitView);
 
 addEventListener('hashchange', show);
 show();
+startLock(() => wear(current.place));

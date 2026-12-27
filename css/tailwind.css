@@ -122,7 +122,7 @@
 
 /* The app's name, drawn as joined handwriting. It takes the text color, and grows with the text size. */
 @utility title {
-  width: 14.6em;
+  width: 16.67em;
   max-width: 100%;
   aspect-ratio: 5712 / 840;
   background: currentColor;
@@ -446,5 +446,113 @@
     border-radius: 50%;
     background: linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.35));
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  }
+}
+
+/* Password Protect (js/lock.js). */
+@layer components {
+  .locked body > :not(.gate, .pop-up) {
+    visibility: hidden;
+  }
+
+  .gate {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    background: none;
+
+    &[open] {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 2rem;
+    }
+
+    &::backdrop {
+      background: none;
+    }
+
+    & .title {
+      max-width: calc(100vw - 3rem);
+    }
+  }
+
+  .pop-up {
+    width: calc(100% - 3.5rem);
+    max-width: 330px;
+    max-height: calc(var(--view, 100dvh) - var(--safe-top) - 1.5rem);
+    margin: calc(var(--safe-top) + 1rem) auto auto;
+    padding: 1.1rem 1.4rem 1.2rem;
+    overflow-y: auto;
+    border-radius: 24px;
+    background: var(--color-surface);
+    color: inherit;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.2);
+
+    &::backdrop {
+      background: rgb(0 0 0 / 0.12);
+    }
+  }
+
+  /* One line to type in. At least 16px, or the iPhone zooms in. */
+  .word {
+    display: block;
+    width: 100%;
+    height: 3rem;
+    background: none;
+    font-size: max(1em, 16px);
+    outline: 0;
+
+    &::placeholder {
+      color: var(--color-muted);
+      opacity: 1;
+    }
+  }
+
+  .link {
+    min-height: 2.75rem;
+    color: var(--color-muted);
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 3.5rem;
+    text-align: left;
+
+    & > span {
+      width: 50px;
+      height: 30px;
+      padding: 3px;
+      border: 1px solid var(--color-line);
+      border-radius: 99px;
+      background: linear-gradient(rgb(255 255 255 / var(--shine)), rgb(255 255 255 / 0.04));
+      transition: background-color 0.2s;
+
+      &::before {
+        content: "";
+        display: block;
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--color-line);
+        border-radius: 50%;
+        background: rgb(255 255 255 / 0.55);
+        transition: translate 0.2s;
+      }
+    }
+
+    &[aria-checked="true"] > span {
+      background-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+
+      &::before {
+        translate: 20px 0;
+      }
+    }
   }
 }

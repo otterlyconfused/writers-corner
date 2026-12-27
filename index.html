@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- A lock: the browser refuses to load from or send to anywhere but the app's own address. If the script below changes, its sha256 must too. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mGIeScHBdBuonBk6Xnl/p8m32JReMFoiekeJyT6SFik='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IXzdRAhjaTsABLT8EWNBMqa0pqK6gmwzRG/6fgZHXnw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Writer’s Corner</title>
   <meta name="description" content="A private, offline place to write.">
@@ -15,8 +15,9 @@
   <link rel="preload" href="vendor/open-sans/open-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    // The chosen look (js/settings.js), before anything is drawn, so the app never flashes in another color.
+    // The chosen look (js/settings.js) and the lock (js/lock.js), before anything is drawn, so nothing flashes.
     try {
+      if (localStorage.getItem('lock')) document.documentElement.classList.add('locked');
       const looks = JSON.parse(localStorage.getItem('looks')) ?? {};
       document.documentElement.style.cssText = looks[location.hash.slice(1).split('/')[0]] ?? looks.app ?? '';
     } catch {}
@@ -25,8 +26,8 @@
 </head>
 <body>
   <main data-page="home" class="page">
-    <h1 class="title" role="img" aria-label="Writer’s Corner"></h1>
-    <nav aria-label="Pages" class="mt-7 flex flex-col items-start gap-y-4">
+    <h1 class="title mx-auto" role="img" aria-label="Writer’s Corner"></h1>
+    <nav aria-label="Pages" class="mt-7 flex flex-col items-center gap-y-4">
       <a href="#journaling" class="glass">Journaling</a>
       <a href="#rant-space" class="glass">Rant Space</a>
       <a href="#writing-projects" class="glass">Writing Projects</a>
