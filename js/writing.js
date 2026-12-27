@@ -12,6 +12,7 @@ const RIGHT = 8; // words can go nearly to the right edge of the screen
 const NARROWEST = 48; // room for a short word, when a paragraph is started right at the edge
 const GAP = 8; // between paragraphs that would touch
 const MODES = { paragraphs: 'Paragraphs', anywhere: 'Type Anywhere' };
+const DATED = ['journaling', 'rant-space']; // the places where each page shows the day it was started
 const growsByItself = CSS.supports('field-sizing', 'content');
 
 const join = (spots) => spots.map(({ text }) => text).join('\n\n');
@@ -19,6 +20,8 @@ const join = (spots) => spots.map(({ text }) => text).join('\n\n');
 export function writingSpace(place, page) {
   const space = el('div', { class: 'space' });
   const problem = el('p', { role: 'alert', class: 'mb-4', hidden: '' });
+  const isDated = DATED.includes(place);
+  const date = el('p', { class: 'mb-4 text-muted', hidden: '' });
   const pagesList = el('div', { class: 'pb-4' });
   const pagesMenu = dropDown('Pages', pagesList);
   const modeButtons = Object.entries(MODES).map(([mode, name]) => el('button', {
@@ -61,7 +64,16 @@ export function writingSpace(place, page) {
     } else {
       writing.text = space.querySelector('textarea').value;
     }
-    if (writing.text.trim() || writings.has(writing.id)) save(writing);
+    const isNew = !writings.has(writing.id);
+    if (isNew && !writing.text.trim()) return;
+    if (isNew) writing.created = localTime(); // the day of the first words, even if the page was opened the day before
+    save(writing);
+    showDate();
+  }
+
+  function showDate() {
+    date.hidden = !isDated;
+    if (isDated) date.textContent = dayOf(writing.created);
   }
 
   function textBox(label, words) {
@@ -98,6 +110,7 @@ export function writingSpace(place, page) {
   }
 
   function draw() {
+    showDate();
     space.replaceChildren();
     space.style.minHeight = '';
     space.dataset.mode = writing.mode;
@@ -159,7 +172,7 @@ export function writingSpace(place, page) {
           draw();
         },
       },
-    }, el('span', { class: 'truncate' }, `${dayOf(record.created)}: ${record.text.trim().split('\n')[0]}`))));
+    }, el('span', { class: 'truncate' }, `${isDated ? `${dayOf(record.created)}: ` : ''}${record.text.trim().split('\n')[0]}`))));
   }
 
   function say(words) {
@@ -172,6 +185,7 @@ export function writingSpace(place, page) {
     writing = undefined;
     space.replaceChildren();
     delete space.dataset.mode;
+    date.hidden = true;
     pagesMenu.nodes[0].hidden = true;
     pagesMenu.open(false);
     try {
@@ -200,5 +214,5 @@ export function writingSpace(place, page) {
     say(isSaved ? '' : 'This isn’t being saved. Copy your words somewhere safe before you close the app.');
   });
 
-  return { nodes: [...pagesMenu.nodes, problem, space], typing, show, refit, hide: flush };
+  return { nodes: [...pagesMenu.nodes, date, problem, space], typing, show, refit, hide: flush };
 }
