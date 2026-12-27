@@ -601,7 +601,7 @@
 /* Bold, italics, underline and size, at the top of an open page (js/words.js). */
 .quick {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end; /* under Page Settings */
   gap: 12px;
   width: 100%;
   padding-top: 3px;
