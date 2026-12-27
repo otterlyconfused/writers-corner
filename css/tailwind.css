@@ -247,6 +247,11 @@
     padding-top: 10px;
     border-top: 1px solid var(--color-line);
   }
+
+  /* Between two pages. Not a border, so it stays where it is when a page is swiped. */
+  .between {
+    border-top: 1px solid var(--color-line);
+  }
 }
 
 /* The tiles of js/grid.js. */

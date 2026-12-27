@@ -120,12 +120,12 @@ export function writingPlace(place, title) {
 
   // What is in a folder, or at the top.
   function contents(folder) {
-    if (hasGrid) { // folders, a line, then pages
+    if (hasGrid) { // folders, then pages, with a line between them and between the pages
       const items = inFolder(folder);
       const first = el('div', {}, ...items.filter((item) => !isPage(item)).map(folderRow));
       rowsOf.set(folder, first);
       return el('div', { class: folder === here ? '' : 'pl-8.5' }, first,
-        el('div', { class: folder === here ? 'loose' : '' }, ...items.filter(isPage).map(pageRow)));
+        el('div', { class: folder === here ? 'loose' : '' }, ...items.filter(isPage).flatMap((page, i) => [...(i ? [el('hr', { class: 'between' })] : []), pageRow(page)])));
     }
     const rows = el('div', folder ? { class: 'pl-5' } : {},
       ...inFolder(folder).map(rowFor),
