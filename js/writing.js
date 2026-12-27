@@ -5,11 +5,16 @@
 // microphone, autocorrect and undo all work.
 import { save, writings } from './db.js';
 import { dropDown, el } from './dom.js';
+import { endsWord, flowingField, hasRaised, partOf } from './flow.js';
+import { photoLayer } from './photos.js';
+import { wordStyle } from './settings.js';
 import { dayOf, localTime } from './time.js';
+import { wordsMenu } from './words.js';
 
 const EDGE = 24; // the space at the sides of the page
 const RIGHT = 8; // words can go nearly to the right edge of the screen
 const NARROWEST = 48; // room for a short word, when a paragraph is started right at the edge
+const INDENT = 1.5; // times the text size: how far in each paragraph starts, as in a book (--indent in css/tailwind.css)
 const GAP = 8; // between paragraphs that would touch
 const MODES = { paragraphs: 'Paragraphs', anywhere: 'Type Anywhere' };
 const growsByItself = CSS.supports('field-sizing', 'content');
@@ -19,13 +24,13 @@ const areCurrent = ({ spots, text }) => spots?.length > 0 && join(spots) === tex
 
 // Changes a page's words from outside the page. Paragraphs stay where they were put, when the change is inside one.
 export function changeText(record, text) {
+  const old = record.text;
+  const shorter = Math.min(old.length, text.length);
+  let start = 0;
+  while (start < shorter && old[start] === text[start]) start += 1;
+  let end = 0; // counted from the end
+  while (end < shorter - start && old.at(-1 - end) === text.at(-1 - end)) end += 1;
   if (areCurrent(record)) {
-    const old = record.text;
-    const shorter = Math.min(old.length, text.length);
-    let start = 0;
-    while (start < shorter && old[start] === text[start]) start += 1;
-    let end = 0; // counted from the end
-    while (end < shorter - start && old.at(-1 - end) === text.at(-1 - end)) end += 1;
     let from = 0;
     for (const spot of record.spots) {
       const to = from + spot.text.length;
@@ -36,19 +41,36 @@ export function changeText(record, text) {
       from = to + 2; // the empty line between them
     }
   }
+  // Words with their own look keep it, wherever they are now.
+  const back = old.length - end;
+  const shift = text.length - old.length;
+  // Words typed right before or after them don't take their look.
+  const startOf = (at) => (at >= back ? at + shift : Math.min(at, start));
+  const endOf = (at) => (at <= start ? at : at >= back ? at + shift : start);
+  record.styles = (record.styles ?? []).map(({ from, to, look }) => ({ from: startOf(from), to: endOf(to), look })).filter(({ from, to }) => from < to);
   record.text = text;
 }
 
-// Adds words at the end of a page, in a paragraph of their own if paragraphs were put in places.
-export function addWords(record, words) {
+// Puts another page's title, words and photos at the end of a page, in a paragraph of their own if paragraphs were put in
+// places. Words keep their look, and photos go below the ones that are there.
+export function addPage(record, { title, text, styles = [], photos = [] }) {
+  const lowest = Math.max(roughHeight(record), ...(record.photos ?? []).map(({ y, h }) => y + h + GAP));
+  if (photos.length) record.photos = [...(record.photos ?? []), ...photos.map((photo) => ({ ...photo, y: Math.round(photo.y + lowest) }))];
+  const words = [title?.trim(), text].filter(Boolean).join('\n');
+  if (!words) return;
   if (areCurrent(record)) {
-    const lowest = Math.max(...record.spots.map(({ y }) => y));
-    record.spots.push({ x: EDGE, y: lowest + 2 * EDGE, text: words }); // moves down by itself if there is no room
+    const last = Math.max(...record.spots.map(({ y }) => y));
+    record.spots.push({ x: EDGE, y: last + 2 * EDGE, text: words }); // moves down by itself if there is no room
     record.text = join(record.spots);
   } else {
     record.text = [record.text, words].filter(Boolean).join('\n');
   }
+  const start = record.text.length - text.length;
+  record.styles = [...(record.styles ?? []), ...styles.map(({ from, to, look }) => ({ from: from + start, to: to + start, look }))];
 }
+
+// About how tall the words of a page are, when it isn't on the screen. Only used to put photos near their own words.
+const roughHeight = ({ text }) => text.split('\n').reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / 40)), 0) * 29;
 
 // page: what scrolls. isDated: show the day it was started, under the title.
 export function writingSpace(page, isDated) {
@@ -75,12 +97,112 @@ export function writingSpace(page, isDated) {
   }, name));
   const typing = dropDown('Typing', el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 pt-2 pb-6.5' }, ...modeButtons));
   let writing; // the record that is open
+  let isFlowing = false; // the page has photos or words with their own look, so it needs the text fields of js/flow.js
+  let isMixed = false; // it has words with their own look
 
-  const boxes = () => [...space.querySelectorAll('textarea')]
+  const photos = photoLayer(space, page, {
+    moving: goAround,
+    changed: (list) => {
+      writing.photos = list;
+      if (isFlowing !== (isMixed || list.length > 0 || hasRaised(writing.text))) drawWords();
+      goAround();
+      if (writing.mode === 'anywhere') makeRoom();
+      if (writing.text.trim()) keep(); // paragraphs may have moved
+      else keepRecord();
+    },
+  });
+  const problem = el('p', { role: 'status', class: 'photo-problem', hidden: '' }, 'That photo couldn’t be added.');
+  const picker = el('input', { type: 'file', accept: 'image/*', multiple: '', hidden: '' });
+  const plus = el('button', { type: 'button', class: 'glass photo-plus', 'aria-label': 'Add Photo', on: { click: () => picker.click() } });
+  plus.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 1.500v13M1.500 8h13"/></svg>';
+  const menu = wordsMenu({ page, look: () => (fieldFor() ? fieldFor().look?.() ?? {} : nextLook), choose, place: () => writing.place });
+  const corner = el('div', { class: 'photo-add' }, menu.element, problem, menu.button, plus, picker);
+  picker.addEventListener('change', async () => {
+    const files = [...picker.files];
+    const record = writing;
+    picker.value = '';
+    problem.hidden = true;
+    for (const file of files) {
+      try {
+        await photos.add(file, () => Math.max(0, ...boxes().map(wordsEnd)), () => writing === record);
+      } catch (error) {
+        console.warn(error);
+        problem.hidden = false;
+        setTimeout(() => { problem.hidden = true; }, 5000);
+      }
+    }
+  });
+
+  // The text field that was last typed in, or the last one on the page.
+  let latest;
+  let nextLook = {}; // picked before there was anything to type in
+  const fieldFor = () => (latest?.box.isConnected && !space.hidden ? latest.box : boxes().at(-1));
+  document.addEventListener('selectionchange', () => {
+    if (!writing) return;
+    const box = boxes().find((other) => other.contains(document.activeElement));
+    if (!box) return;
+    latest = { box, ...(box.selected?.() ?? { from: box.selectionStart, to: box.selectionEnd }) };
+    menu.update();
+  });
+
+  // Gives the selected words, or the next ones, another font, size or thickness.
+  function choose(change) {
+    let box = fieldFor();
+    if (!box) { // Type Anywhere, and nothing is written yet
+      nextLook = { ...nextLook, ...change };
+      menu.update();
+      return;
+    }
+    const { from, to } = latest?.box === box ? latest : { from: box.value.length, to: box.value.length };
+    if (!isFlowing) box = makeFlowing(box);
+    isMixed = true;
+    if (!box.contains(document.activeElement)) {
+      box.focus({ preventScroll: true });
+      box.select(from, to);
+    }
+    box.setLook(change);
+    menu.update();
+  }
+
+  // Changes every text field of the page to the kind that can have more than one look. Returns the one for box.
+  function makeFlowing(box) {
+    isFlowing = true;
+    let result;
+    for (const old of boxes()) {
+      const made = writing.mode === 'anywhere' ? addSpot(old.offsetLeft, old.offsetTop, old.value) : addText(old.value, []);
+      if (old === box) result = made;
+      old.remove();
+    }
+    return result;
+  }
+
+  function goAround() {
+    if (!isFlowing) return;
+    const list = photos.list();
+    for (const box of boxes()) box.goAround(list);
+  }
+
+  // Where the words of a text field end. The field itself can be taller, to be easy to tap.
+  function wordsEnd(box) {
+    if (box.wordsEnd) return box.wordsEnd();
+    if (writing.mode === 'anywhere') return box.offsetTop + box.offsetHeight;
+    const { scrollTop } = page;
+    const { height } = box.style;
+    box.style.minHeight = '0';
+    if (!growsByItself) box.style.height = 'auto';
+    const end = box.offsetTop + (growsByItself ? box.offsetHeight : box.scrollHeight);
+    box.style.minHeight = '';
+    box.style.height = height;
+    page.scrollTop = scrollTop;
+    return end;
+  }
+
+  const boxes = () => [...space.querySelectorAll('textarea, .flow')]
     .sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft);
 
   function fit(box) {
-    if (growsByItself) return;
+    if (box.goAround) box.goAround(photos.list());
+    if (growsByItself || box.goAround) return;
     const { scrollTop } = page;
     box.style.height = 'auto';
     box.style.height = `${box.scrollHeight}px`;
@@ -97,7 +219,7 @@ export function writingSpace(page, isDated) {
         if (!isBeside && lower.offsetTop < bottom) lower.style.top = `${bottom}px`;
       }
     });
-    const lowest = Math.max(0, ...all.map((box) => box.offsetTop + box.offsetHeight));
+    const lowest = Math.max(0, photos.lowest(), ...all.map((box) => box.offsetTop + box.offsetHeight));
     space.style.minHeight = `calc(${lowest}px + 50dvh)`; // there is always empty page left to tap
   }
 
@@ -107,42 +229,79 @@ export function writingSpace(page, isDated) {
       writing.spots = boxes().filter((box) => box.value.trim())
         .map((box) => ({ x: box.offsetLeft, y: box.offsetTop, text: box.value }));
       writing.text = join(writing.spots);
+      let at = 0;
+      writing.styles = boxes().filter((box) => box.value.trim()).flatMap((box) => {
+        const start = at;
+        at += box.value.length + 2; // the empty line between them
+        return (box.styles ?? []).map(({ from, to, look }) => ({ from: from + start, to: to + start, look }));
+      });
     } else {
-      writing.text = space.querySelector('textarea').value;
+      writing.text = boxes()[0].value;
+      writing.styles = boxes()[0].styles ?? [];
     }
     keepRecord();
   }
 
   function keepRecord() {
     const isNew = !writings.has(writing.id);
-    if (isNew && !writing.text.trim() && !writing.title.trim()) return;
+    if (isNew && !writing.text.trim() && !writing.title.trim() && !writing.photos?.length) return;
     if (isNew) writing.created = localTime(); // the day of the first words, even if the page was opened the day before
     save(writing);
     date.textContent = dayOf(writing.created);
   }
 
-  function textBox(label, words) {
-    const box = el('textarea', { 'aria-label': label, rows: 1, autocapitalize: 'sentences', spellcheck: 'true' });
+  function textBox(label, words, styles = []) {
+    if (isFlowing) return flowingField(label, words, styles, (look) => wordStyle(look, writing.place));
+    const box = el('textarea', { 'aria-label': label, rows: 1, autocapitalize: 'sentences', autocorrect: 'on', spellcheck: 'true' });
     box.value = words;
+    // The th of 5th is raised as soon as the word is finished, which takes the other kind of text field.
+    box.addEventListener('input', (event) => {
+      if (!endsWord(event) || !hasRaised(box.value)) return;
+      setTimeout(() => {
+        if (!box.isConnected) return;
+        const { selectionStart, selectionEnd } = box;
+        const made = makeFlowing(box);
+        made.focus({ preventScroll: true });
+        made.select(selectionStart, selectionEnd);
+      });
+    });
+    box.addEventListener('blur', () => setTimeout(() => {
+      if (box.isConnected && hasRaised(box.value) && !space.contains(document.activeElement)) makeFlowing(box);
+    }));
     return box;
   }
 
-  function addSpot(x, y, words = '') {
-    const box = textBox('Paragraph', words);
-    // It starts exactly where the tap was, all the way across the page.
-    const left = Math.round(Math.max(RIGHT, Math.min(x, space.clientWidth - RIGHT - NARROWEST)));
+  const indent = () => INDENT * parseFloat(getComputedStyle(space).fontSize);
+
+  function addSpot(x, y, words = '', styles = []) {
+    const box = textBox('Paragraph', words, styles);
+    // Its first word is exactly where the tap was, all the way across the page.
+    const left = Math.round(Math.max(RIGHT, Math.min(x, space.clientWidth - RIGHT - NARROWEST - indent())));
     const room = space.clientWidth - left - (left > space.clientWidth / 2 ? RIGHT : EDGE);
     // Only as wide as its words where the phone can do that, so the empty space beside it can be tapped too.
-    box.style.cssText = `left: ${left}px; top: ${Math.round(Math.max(0, y))}px; ${growsByItself ? 'max-width' : 'width'}: ${room}px`;
+    box.style.cssText = `left: ${left}px; top: ${Math.round(Math.max(0, y))}px; ${growsByItself && !isFlowing ? 'max-width' : 'width'}: ${room}px`;
     box.addEventListener('input', () => {
       fit(box);
       makeRoom();
       keep();
     });
-    box.addEventListener('blur', () => {
+    box.addEventListener('focusout', () => {
       if (box.value.trim()) return;
       box.remove();
       showHint();
+    });
+    space.append(box);
+    fit(box);
+    return box;
+  }
+
+  // The one text of a page typed in paragraphs.
+  function addText(words, styles) {
+    const box = textBox('Write', words, styles);
+    box.placeholder = 'Write';
+    box.addEventListener('input', () => {
+      fit(box);
+      keep();
     });
     space.append(box);
     fit(box);
@@ -156,30 +315,42 @@ export function writingSpace(page, isDated) {
 
   function draw() {
     space.replaceChildren();
-    space.style.minHeight = '';
     space.dataset.mode = writing.mode;
+    isMixed = false;
+    latest = undefined;
+    nextLook = {};
+    photos.draw(writing.photos);
+    drawWords();
+    Object.keys(MODES).forEach((mode, i) => modeButtons[i].setAttribute('aria-pressed', String(mode === writing.mode)));
+  }
+
+  function drawWords() {
+    boxes().forEach((box) => box.remove());
+    isMixed ||= writing.styles?.length > 0;
+    isFlowing = isMixed || photos.list().length > 0 || hasRaised(writing.text);
+    space.style.minHeight = `max(60dvh, ${photos.lowest()}px + 30dvh)`;
     if (writing.mode === 'paragraphs') {
-      const box = textBox('Write', writing.text);
-      box.placeholder = 'Write';
-      box.addEventListener('input', () => {
-        fit(box);
-        keep();
-      });
-      space.append(box);
-      fit(box);
+      addText(writing.text, writing.styles);
     } else if (join(writing.spots) === writing.text) {
-      for (const { x, y, text } of writing.spots) addSpot(x, y, text);
+      let at = 0;
+      for (const { x, y, text } of writing.spots) {
+        addSpot(x, y, text, partOf(writing.styles ?? [], at, at + text.length));
+        at += text.length + 2;
+      }
       makeRoom();
     } else { // written or changed as paragraphs: they line up from the top
       let y = 0;
-      for (const paragraph of writing.text.split(/\n{2,}/).filter((words) => words.trim())) {
-        const box = addSpot(EDGE, y, paragraph);
+      let at = 0;
+      for (const paragraph of writing.text.split(/(\n{2,})/)) {
+        const start = at;
+        at += paragraph.length;
+        if (!paragraph.trim()) continue;
+        const box = addSpot(EDGE, y, paragraph, partOf(writing.styles ?? [], start, at));
         y += box.offsetHeight + EDGE;
       }
       makeRoom();
     }
     showHint();
-    Object.keys(MODES).forEach((mode, i) => modeButtons[i].setAttribute('aria-pressed', String(mode === writing.mode)));
   }
 
   // Changing the way of typing keeps every word. The spots are kept too, in case it is changed back.
@@ -195,9 +366,19 @@ export function writingSpace(page, isDated) {
     const { left, top } = space.getBoundingClientRect();
     const { fontSize } = getComputedStyle(space);
     space.querySelector('p')?.remove();
-    const box = addSpot(event.clientX - left, event.clientY - top - parseFloat(fontSize) * 0.8); // the first line is at the finger
+    const look = nextLook;
+    nextLook = {};
+    const hasLook = Object.keys(look).length > 0;
+    if (hasLook) {
+      isMixed = true;
+      isFlowing = true;
+    }
+    const box = addSpot(event.clientX - left - indent(), event.clientY - top - parseFloat(fontSize) * 0.8); // the first line is at the finger
     makeRoom();
     box.focus({ preventScroll: true });
+    if (!hasLook) return;
+    box.select(0);
+    box.setLook(look);
   });
 
   // Call when the page is on the screen, because paragraphs have to be measured.
@@ -214,17 +395,20 @@ export function writingSpace(page, isDated) {
     title.hidden = !isShown;
     date.hidden = !isShown || !isDated;
     space.hidden = !isShown;
+    corner.hidden = !isShown;
   }
 
   function close() {
     show(false);
+    menu.close();
     writing = undefined;
+    photos.draw();
     space.replaceChildren();
     delete space.dataset.mode;
   }
 
   function focus() {
-    if (writing.mode === 'paragraphs') space.querySelector('textarea').focus({ preventScroll: true });
+    if (writing.mode === 'paragraphs') boxes()[0].focus({ preventScroll: true });
   }
 
   // Call when the look changes: another font or size makes the writing taller or shorter.
@@ -235,5 +419,5 @@ export function writingSpace(page, isDated) {
   }
   document.fonts.addEventListener('loadingdone', refit);
 
-  return { title, nodes: [date, space], typing, open, close, focus, refit };
+  return { title, nodes: [date, space, corner], typing, open, close, focus, refit };
 }

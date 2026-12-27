@@ -1,21 +1,51 @@
 // Backup, in Settings: saves everything into one file, and brings it back.
-// The file: { app: 'writers-corner', version: 2, made, writings and folders: [records as in js/db.js], settings: as in js/settings.js }
-// Version 1 had no folders.
-import { add, folders, load, writings } from './db.js';
+// The file: { app: 'writers-corner', version: 3, made, writings and folders: [records as in js/db.js], settings: as in js/settings.js,
+//   photos: [{ id, type, data: the picture in base64 }] }
+// Version 1 had no folders, and version 2 no photos.
+import { add, folders, load, pictureIds, readPhoto, shownIn, writings } from './db.js';
 import { dropDown, el } from './dom.js';
-import { currentSettings, restoreSettings } from './settings.js';
+import { currentSettings, knownLook, restoreSettings } from './settings.js';
 import { localTime } from './time.js';
 
 const message = el('p', { role: 'status', class: 'mt-3' });
 const count = (number, name) => (number ? [`${number} ${name}${number === 1 ? '' : 's'}`] : []);
 
+const toBase64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+const toBytes = (base64) => Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0)).buffer;
+
+// Everything, as a file. It is put together in pieces, because photos make it large.
+async function makeFile() {
+  const made = localTime();
+  const data = { app: 'writers-corner', version: 3, made, writings: [...writings.values()], folders: [...folders.values()], settings: currentSettings() };
+  const pieces = [JSON.stringify(data).slice(0, -1), ',"photos":['];
+  let isFirst = true;
+  for (const id of shownIn(writings.values())) {
+    const blob = await readPhoto(id);
+    if (!blob) continue;
+    pieces.push(new Blob([isFirst ? '' : ',', JSON.stringify({ id, type: blob.type, data: await toBase64(blob) })]));
+    isFirst = false;
+  }
+  return new File([...pieces, ']}'], `writers-corner-backup-${made.slice(0, 10)}.json`, { type: 'application/json' });
+}
+
 async function backUp() {
   message.textContent = '';
   try {
     await load();
-    const made = localTime();
-    const data = { app: 'writers-corner', version: 2, made, writings: [...writings.values()], folders: [...folders.values()], settings: currentSettings() };
-    const file = new File([JSON.stringify(data)], `writers-corner-backup-${made.slice(0, 10)}.json`, { type: 'application/json' });
+    await hand(await makeFile());
+  } catch (error) {
+    console.error(error);
+    message.textContent = 'The backup could not be made. Try again.';
+  }
+}
+
+async function hand(file) {
+  try {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file] }); // on iPhone: Save to Files, AirDrop and so on
     } else {
@@ -25,8 +55,15 @@ async function backUp() {
     }
   } catch (error) {
     if (error.name === 'AbortError') return; // closed without choosing where to save it
-    console.error(error);
-    message.textContent = 'The backup could not be made. Try again.';
+    if (error.name !== 'NotAllowedError') throw error;
+    // With many photos it takes a while, and iPhones only let a file be saved right after a tap.
+    message.replaceChildren('The backup is ready. ', el('button', { type: 'button', class: 'glass', on: { click: () => {
+      message.textContent = '';
+      hand(file).catch((problem) => {
+        console.error(problem);
+        message.textContent = 'The backup could not be made. Try again.';
+      });
+    } } }, 'Save It'));
   }
 }
 
@@ -41,7 +78,13 @@ function check(record, words) {
   const spots = (Array.isArray(record.spots) ? record.spots : [])
     .filter((spot) => Number.isFinite(spot?.x) && Number.isFinite(spot.y) && typeof spot.text === 'string')
     .map((spot) => ({ x: spot.x, y: spot.y, text: spot.text }));
-  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, ...extra };
+  const styles = (Array.isArray(record.styles) ? record.styles : [])
+    .filter((style) => Number.isInteger(style?.from) && Number.isInteger(style.to) && style.from >= 0 && style.from < style.to && style.to <= text.length)
+    .map(({ from, to, look }) => ({ from, to, look: knownLook(look ?? {}) }));
+  const photos = (Array.isArray(record.photos) ? record.photos : [])
+    .filter((photo) => typeof photo?.id === 'string' && ['x', 'y', 'w', 'h'].every((key) => Number.isFinite(photo[key])))
+    .map(({ id: picture, x, y, w, h, look }) => ({ id: picture, x, y, w, h, look: ['normal', 'faded'].includes(look) ? look : 'glass' }));
+  return { id, place, folder, created, changed, title: typeof record.title === 'string' ? record.title : '', mode: record.mode === 'anywhere' ? 'anywhere' : 'paragraphs', text, spots, styles, photos, ...extra };
 }
 
 // Nothing on the phone is replaced. If a page is different now, the one in the backup is added next to it.
@@ -51,9 +94,13 @@ async function restore(file) {
   try {
     data = JSON.parse(await file.text());
     if (data.app !== 'writers-corner' || !Array.isArray(data.writings)) throw new Error('Not a backup');
-    if (data.version > 2) throw new Error('Made by a newer version');
+    if (data.version > 3) throw new Error('Made by a newer version');
     data.writings = data.writings.map((record) => check(record, 'text'));
     data.folders = (data.folders ?? []).map((record) => check(record, 'name'));
+    data.photos = (data.photos ?? []).map(({ id, type, data: picture }) => {
+      if (typeof id !== 'string' || !/^image\/(jpeg|png|webp)$/.test(type)) throw new Error('Not a photo');
+      return { id, type, bytes: toBytes(picture) };
+    });
   } catch (error) {
     console.warn(error);
     message.textContent = 'That file isn’t a Writer’s Corner backup.';
@@ -73,16 +120,21 @@ async function restore(file) {
       const current = writings.get(record.id);
       const copy = { ...record, id: `${record.id}@${record.changed}` };
       if (!current) missing.push(record);
-      else if ((record.text.trim() && record.text !== current.text) || (record.title.trim() && record.title !== (current.title ?? ''))) {
+      else if (record.photos.some(({ id }) => !shownIn([current]).has(id)) || (record.text.trim() && record.text !== current.text) || (record.title.trim() && record.title !== (current.title ?? ''))) {
         if (!writings.has(copy.id)) missing.push(copy);
       }
     }
     const missingFolders = data.folders.filter(({ id }) => !folders.has(id));
-    await add([...missingFolders, ...missing, ...back]);
+    // Pictures that aren't here, for the pages that come back and for any page that lost one.
+    const here = await pictureIds();
+    const shown = shownIn([...writings.values(), ...missing]);
+    const pictures = data.photos.filter(({ id }) => shown.has(id) && !here.has(id));
+    await add([...missingFolders, ...missing, ...back], pictures);
     const restoredAll = [...missingFolders, ...missing, ...back].filter((record) => !record.deleted);
     const restoredPages = restoredAll.filter((record) => 'text' in record).length;
     restoreSettings(data.settings);
     const restored = [...count(restoredPages, 'page'), ...count(restoredAll.length - restoredPages, 'folder')];
+    if (!restored.length) restored.push(...count(pictures.length, 'photo'));
     message.textContent = restored.length ? `Restored ${restored.join(' and ')}.` : 'Everything in that backup is already here.';
   } catch (error) {
     console.error(error);

@@ -28,7 +28,7 @@ const FOLDER_ARROW = '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" 
 const isPage = (item) => 'text' in item;
 
 // A page is called by its title, or without one by its first words.
-const nameOf = ({ title, text }) => title?.trim() || text.trim().split('\n')[0].slice(0, LONGEST_NAME) || 'No Title';
+const nameOf = ({ title, text, photos }) => title?.trim() || text.trim().split('\n')[0].slice(0, LONGEST_NAME) || (photos?.length ? 'Photo' : 'No Title');
 
 export function writingPlace(place, title) {
   const isDated = DATED.includes(place);

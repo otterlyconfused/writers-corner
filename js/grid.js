@@ -4,7 +4,7 @@
 //   Writing: a tap types right in the tile.
 import { save } from './db.js';
 import { el } from './dom.js';
-import { addWords, changeText } from './writing.js';
+import { addPage, changeText } from './writing.js';
 
 const HOLD_MS = 450;
 const PAUSE_MS = 280; // over a space this long, the others make room
@@ -62,6 +62,7 @@ export function tileGrid({ place, title, scroller, inFolder, pagesIn, putAt }) {
       save(record);
     } } });
     words.value = record.text;
+    if (record.photos?.length) words.placeholder = 'Photo'; // for a note with nothing else
     const name = el('input', { 'aria-label': 'Title', autocapitalize: 'words', on: { input: () => {
       record.title = name.value;
       save(record);
@@ -115,14 +116,14 @@ export function tileGrid({ place, title, scroller, inFolder, pagesIn, putAt }) {
   // The one underneath keeps its title and place. The other's title and words go under its words, and it is kept in
   // Recently Deleted. Both are saved together, so no words can be lost between them.
   function combine(item, under) {
-    const { text, spots, mode } = structuredClone(under);
-    addWords(under, [item.title?.trim(), item.text].filter(Boolean).join('\n'));
+    const { text, spots, mode, styles, photos } = structuredClone(under);
+    addPage(under, item);
     item.deleted = Date.now();
     save(under);
     save(item);
     draw();
     undo.onclick = () => {
-      Object.assign(under, { text, spots, mode });
+      Object.assign(under, { text, spots, mode, styles, photos });
       delete item.deleted;
       save(under);
       save(item);

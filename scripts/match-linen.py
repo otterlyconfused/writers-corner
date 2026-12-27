@@ -26,7 +26,7 @@ for name, part, value in (('light', d.clip(0), 255), ('dark', (-d).clip(0), 0)):
     masks[name] = (alpha.ravel()[::7], np.sqrt((part ** 2).mean()), value)
 
 colors = re.search(r'const BACKGROUNDS = \{(.*?)\n\};', Path('js/settings.js').read_text(), re.S).group(1)
-for name, color in re.findall(r"^  '?([\w -]+?)'?: \{ color: '(#\w{6})'", colors, re.M):
+for name, color in re.findall(r"^  '?([\w -]+?)'?: \{ color: '(#\w{6})'(?!.*paper:)", colors, re.M):
     c = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], float)
     row = []
     for alpha, target, value in masks.values():

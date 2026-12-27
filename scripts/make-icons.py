@@ -40,7 +40,12 @@ for line in colors.splitlines():
     name, color = re.match(r"\s*'?([^':]+)'?: \{ color: '(#\w{6})'", line).groups()
     threads = re.search(r'linen: \[([\d.]+), ([\d.]+)\]', line)
     icon = Image.new('RGBA', (DRAWN, DRAWN), color)
-    if threads:
+    paper = re.search(r"paper: '([\w-]+)'", line)
+    if paper:
+        width = round(DRAWN * 0.98)
+        sheet = Image.open(ROOT / f'images/{paper[1]}.webp').convert('RGBA')
+        icon.paste(sheet.crop((80, 900, 80 + width, 900 + width)).resize((DRAWN, DRAWN)))
+    elif threads:
         icon.alpha_composite(fainter(light, float(threads[1])))
         icon.alpha_composite(fainter(dark, float(threads[2])))
     else:

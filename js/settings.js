@@ -18,6 +18,7 @@ const DEFAULTS = {
 // isFilled: the folder icon is filled in.
 // tag: the words of a tag, the same whatever the text color is.
 // also: only for text colors picked before inkOn was saved. Those that could be picked there, though a little hard to read.
+// paper: not a plain color, but a picture of paper (scripts/make-papyrus.py), which no texture goes on.
 const BACKGROUNDS = {
   Beige: { color: '#f0e9dc', tag: '#8e6052', paint: 0.14, band: '#c9aea2', icon: '#906d5f' },
   Blue: { color: '#12375f', tag: '#85bcfd', linen: [0.056, 0.305], paint: 0.46, band: '#436fa0', icon: '#8fb0d3', isFilled: true },
@@ -37,6 +38,9 @@ const BACKGROUNDS = {
   'Rosy Coral': { color: '#b9545a', tag: '#ffc599', linen: [0.099, 0.164], paint: 0.24, band: '#8c2d37', icon: '#7f202d', isFilled: true, also: ['Navy Blue', 'White'] },
   'Dusty Coral': { color: '#b76e65', tag: '#ffd3c0', linen: [0.104, 0.15], paint: 0.22, icon: '#7a3731', isFilled: true, also: ['Black', 'Navy Blue', 'White'] },
   Taupe: { color: '#b5a397', tag: '#503d39', linen: [0.144, 0.123], paint: 0.18, icon: '#5a4338' },
+  'Pale Papyrus': { color: '#e6d8ba', tag: '#8a3a22', band: '#a98a5c', icon: '#7a5a32', paper: 'papyrus-pale' },
+  Papyrus: { color: '#d8bf94', tag: '#8a2f1c', band: '#94703f', icon: '#6b4a24', paper: 'papyrus' },
+  'Dark Papyrus': { color: '#b8935f', tag: '#651a0c', band: '#75512a', icon: '#4f3214', paper: 'papyrus-dark' },
 };
 const INKS = {
   Black: '#000000',
@@ -175,7 +179,7 @@ const app = { ...DEFAULTS, ...known(saved?.app) };
 const pages = Object.fromEntries(Object.entries(saved?.pages ?? {}).map(([place, choices]) => [place, known(choices)]));
 
 // Every choice for a place: 'app', or the name of a page.
-function settingsFor(place) {
+export function settingsFor(place) {
   const settings = { ...app, ...pages[place] };
   settings.ink = inkFor(pages[place]?.ink ? pages[place] : app, settings.background);
   return settings;
@@ -184,9 +188,33 @@ function settingsFor(place) {
 // Where there is no medium, a hairline around the letters thickens them.
 const hairline = (font, thickness) => (NO_MEDIUM.includes(font) && thickness === 'Medium' ? '0.4px' : '0');
 
+// Words on a page can have their own font, size and thickness (js/flow.js). look: { font, size, thickness }, each only if it
+// is different from the page, and italic and underline.
+export const WORDS = { fonts: CHOICES.font, thicknesses: CHOICES.thickness, least: SIZE.min, most: 40 };
+export function knownLook({ font, size, thickness, italic, underline } = {}) {
+  return {
+    ...(WORDS.fonts.includes(font) ? { font } : {}),
+    ...(Number.isInteger(size) ? { size: Math.min(WORDS.most, Math.max(WORDS.least, size)) } : {}),
+    ...(WORDS.thicknesses.includes(thickness) ? { thickness } : {}),
+    ...(italic === true ? { italic } : {}),
+    ...(underline === true ? { underline } : {}),
+  };
+}
+export function wordStyle(look, place) {
+  const page = settingsFor(place);
+  return [
+    FONTS[look.font] && `font-family: ${FONTS[look.font]}`,
+    look.size && `font-size: ${look.size}px`,
+    look.thickness && `font-weight: ${THICKNESSES[look.thickness]}`,
+    look.italic && 'font-style: italic',
+    look.underline && 'text-decoration: underline; text-underline-offset: 0.18em',
+    `-webkit-text-stroke-width: ${hairline(look.font ?? page.font, look.thickness ?? page.thickness)}`,
+  ].filter(Boolean).join('; ');
+}
+
 function styleFor(place) {
   const settings = settingsFor(place);
-  const { color, tag, linen, paint, band, icon, isFilled } = BACKGROUNDS[settings.background];
+  const { color, tag, linen, paint, band, icon, isFilled, paper } = BACKGROUNDS[settings.background];
   const ink = INKS[settings.ink];
   const isDark = luminance(color) < 0.18;
   // Light text on a very dark background needs more fading before it shows.
@@ -211,7 +239,10 @@ function styleFor(place) {
     '--lines': LINES[settings.lines],
     '--letters': LETTERS[settings.letters],
   };
-  if (settings.texture === 'Painted Wall') {
+  if (paper) {
+    look['--texture'] = `var(--${paper})`;
+    look['--tile'] = '100vw 100vh';
+  } else if (settings.texture === 'Painted Wall') {
     const wall = PAINT.replace(/lighting-color='%23\w+'/, `lighting-color='%23${color.slice(1)}'`)
       .replace(/surfaceScale='[\d.]+'/, `surfaceScale='${paint}'`);
     look['--texture'] = `url("${wall}")`;
@@ -307,7 +338,10 @@ export function settingsList(place, { before = [], after = [], changed = () => {
     el('div', { class: 'pt-0.5 pb-5' }, bubbles('font', (font) => `font-family: ${FONTS[font]}`, Object.keys(fonts)))));
 
   const SECTIONS = {
-    Background: () => [dots('background', CHOICES.background, (name) => BACKGROUNDS[name].color)],
+    Background: () => [
+      dots('background', CHOICES.background.filter((name) => !BACKGROUNDS[name].paper), (name) => BACKGROUNDS[name].color),
+      el('div', { class: 'pt-3' }, bubbles('background', undefined, CHOICES.background.filter((name) => BACKGROUNDS[name].paper))),
+    ],
     Texture: () => [bubbles('texture')],
     'Text Color': () => [dots('ink', CHOICES.ink, (name) => INKS[name])],
     Font: () => categories.flatMap(({ nodes }) => nodes),

@@ -67,6 +67,9 @@
     --letters: 0em;
     --shine: 0.26; /* how bright the glass is, and its edge */
     --edge: 0.42;
+    --papyrus-pale: url("../images/papyrus-pale.webp");
+    --papyrus: url("../images/papyrus.webp");
+    --papyrus-dark: url("../images/papyrus-dark.webp");
     background: var(--color-surface);
     transition: background-color 0.4s;
   }
@@ -168,6 +171,7 @@
 /* The space to write in. It has no box: words go straight onto the background. It reaches both edges of the screen,
    and everything in it is a plain text field. */
 @utility space {
+  --indent: 1.5em each-line; /* every paragraph starts a little further in, as in a book */
   position: relative;
   flex: 1 0 auto;
   min-height: 60dvh;
@@ -184,6 +188,7 @@
     resize: none;
     overflow: hidden;
     field-sizing: content;
+    text-indent: var(--indent);
 
     &::placeholder {
       color: var(--color-muted);
@@ -428,6 +433,230 @@
     flex: none;
     padding-inline: 9px;
     white-space: nowrap;
+  }
+}
+
+/* A photo on a page, in a small glass bubble (js/photos.js). */
+@layer components {
+  .photo {
+    position: absolute;
+    z-index: 1;
+    padding: 6px;
+    border: 1px solid rgb(255 255 255 / var(--edge));
+    border-radius: 18px;
+    background: linear-gradient(rgb(255 255 255 / var(--shine)), rgb(255 255 255 / 0.04) 60%, rgb(255 255 255 / calc(var(--shine) * 0.5)));
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / var(--edge)),
+      0 1px 5px rgb(0 0 0 / 0.1);
+    cursor: grab;
+    touch-action: none; /* a finger on a photo moves it, and doesn't scroll */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+
+    & img {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* Without the bubble. The corners stay round. */
+    &:not([data-look="glass"]) {
+      padding: 0;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+
+      & img {
+        border-radius: 18px;
+      }
+    }
+
+    &[data-look="faded"] img {
+      opacity: 0.45;
+    }
+
+    &[data-picked] {
+      z-index: 2;
+      box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / var(--edge)),
+        0 0 0 1px var(--color-line),
+        0 1px 5px rgb(0 0 0 / 0.1);
+    }
+
+    &[data-moving] {
+      box-shadow:
+        0 0 0 1px var(--color-line),
+        0 6px 18px rgb(0 0 0 / 0.18);
+    }
+
+    &:not([data-picked]) .photo-corner {
+      display: none;
+    }
+  }
+
+  /* Dragged to make the photo bigger or smaller. The part that can be touched is larger than what shows. */
+  .photo-corner {
+    position: absolute;
+    right: -16px;
+    bottom: -16px;
+    width: 48px;
+    height: 48px;
+    cursor: nwse-resize;
+    touch-action: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      width: 20px;
+      height: 20px;
+      border: solid var(--color-ink);
+      border-width: 0 2px 2px 0;
+      border-bottom-right-radius: 18px;
+    }
+  }
+
+  /* What can be done with a photo. Not see-through behind the words, because it can be over writing. */
+  .photo-choices {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+
+  }
+
+  /* Stays in the corner of the screen while the page scrolls, and above the keyboard. */
+  .photo-add {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    flex: none;
+    height: 0;
+  }
+
+  .photo-problem {
+    position: absolute;
+    right: 48px;
+    bottom: 18px;
+  }
+}
+
+/* Outside the layer, or the glass utility would win. */
+.photo-plus {
+  position: absolute;
+  right: -4px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* The menu for the font, size and thickness of words (js/words.js). */
+.words-open {
+  position: absolute;
+  right: 44px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.words-menu {
+  position: absolute;
+  inset: auto -0.5rem 60px;
+  padding: 12px 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.12);
+
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+  }
+
+  & .fonts {
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & > .glass {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+
+  & .glass {
+    font-size: 15px;
+  }
+
+  & .step {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  & output {
+    width: 1.7em;
+    font-size: 15px;
+    text-align: center;
+  }
+}
+
+.photo-choices > .glass {
+  padding-inline: 11px;
+  background-color: var(--color-surface);
+  white-space: nowrap;
+}
+
+/* Words that go around photos (js/flow.js). */
+@layer components {
+  .flow {
+    .space[data-mode="paragraphs"] & {
+      display: flow-root;
+    }
+
+    .space[data-mode="anywhere"] & {
+      position: absolute;
+    }
+  }
+
+  .flow-words {
+    text-indent: var(--indent);
+    outline: none;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+
+    .space[data-mode="paragraphs"] & {
+      min-height: 60dvh;
+    }
+
+    /* The th of 5th. It doesn't push the lines apart. */
+    & sup {
+      position: relative;
+      top: -0.45em;
+      font-size: 0.62em;
+      line-height: 0;
+      vertical-align: baseline;
+    }
+
+    &[data-empty][data-placeholder]::before {
+      content: attr(data-placeholder);
+      position: absolute;
+      color: var(--color-muted);
+      pointer-events: none;
+    }
   }
 }
 
@@ -698,3 +927,4 @@
     transition: none !important;
   }
 }
+
