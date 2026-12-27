@@ -2,16 +2,15 @@
 //
 // localStorage "lock", only there while the lock is on:
 //   salt, hash  the password, scrambled so it can't be read back
+//   digits      the password is only numbers, so the number pad comes up for it. Missing for older ones, which can have letters.
 //   hint        shown after three wrong passwords
 //   email, code where the recovery code is sent, and the code. The app sends nothing: it opens Gmail with the email written.
-//   face        the id of the passkey that Face ID unlocks. Missing until Face ID is set up, which only its button does.
 // It is a lock on the door: the writing itself is not scrambled. It is left out of backups on purpose, so a forgotten
 // password can never lock a restored copy.
 import { el } from './dom.js';
 import { reveal } from './motion.js';
 import { wear } from './settings.js';
 
-const FACE_TRIES = 2;
 const HINT_AFTER = 3;
 const AWAY_MS = 120000; // how long sending the code may take before the app locks
 
@@ -43,36 +42,6 @@ function makeCode() {
 }
 const plain = (code) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-// Face ID is only open to web apps through a passkey, which iPhones unlock with it. The same user id every time, so a new
-// passkey takes the place of the old one.
-async function setUpFace() {
-  const passkey = await navigator.credentials.create({
-    publicKey: {
-      rp: { name: 'Writer’s Corner' },
-      user: { id: new TextEncoder().encode('writers-corner'), name: 'Writer’s Corner', displayName: 'Writer’s Corner' },
-      challenge: bytes(32),
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-    },
-  });
-  return toText(passkey.rawId);
-}
-
-async function checkFace(face) {
-  const USER_VERIFIED = 4;
-  const answer = await navigator.credentials.get({
-    publicKey: { challenge: bytes(32), userVerification: 'required', allowCredentials: [{ type: 'public-key', id: fromText(face), transports: ['internal'] }] },
-  });
-  return Boolean(new Uint8Array(answer.response.authenticatorData)[32] & USER_VERIFIED);
-}
-
-// What went wrong with Face ID, for Settings. In brackets is what the iPhone itself said.
-let faceTrouble = '';
-function troubleWith(what, error) {
-  console.warn(what, error);
-  faceTrouble = `${what} Check that iCloud Keychain, and AutoFill for passwords and passkeys, are on in the iPhone’s own settings. Then set it up again. (${error.name}: ${error.message})`;
-}
-
 const glass = (name, click) => el('button', { type: click ? 'button' : 'submit', class: 'glass', ...(click ? { on: { click } } : {}) }, name);
 const link = (name, click) => el('button', { type: 'button', class: 'link', on: { click } }, name);
 const row = (...buttons) => el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-4 gap-y-2' }, ...buttons);
@@ -82,7 +51,7 @@ const note = () => el('p', { class: 'py-1 text-muted empty:hidden', role: 'statu
 function word(name, attributes = {}) {
   return el('input', { class: 'word', type: 'text', placeholder: name, 'aria-label': name, autocomplete: 'off', autocapitalize: 'none', ...attributes });
 }
-const secret = (name) => word(name, { autocorrect: 'off', spellcheck: 'false' });
+const secret = (name, isDigits) => word(name, { autocorrect: 'off', spellcheck: 'false', ...(isDigits ? { inputmode: 'numeric', pattern: '[0-9]*' } : {}) });
 function form(submit, ...inside) {
   let isBusy = false;
   return el('form', {
@@ -113,7 +82,7 @@ function pop(...inside) {
 // Makes a password: in Settings, with an email, and after a recovery code, without.
 function passwordForm(done, inSettings) {
   const lock = read();
-  const first = secret('New Password');
+  const first = secret('New Password', true);
   const hint = word('Hint', { autocapitalize: 'sentences' });
   const email = word('Your Gmail', { type: 'email' });
   const message = note();
@@ -121,12 +90,13 @@ function passwordForm(done, inSettings) {
     message.textContent = '';
     const address = email.value.trim() || lock?.email || ''; // left empty, it stays the same
     if (!first.value) message.textContent = 'Type a password first.';
+    else if (!/^[0-9]+$/.test(first.value)) message.textContent = 'Use only numbers.';
     else if (hint.value.toLowerCase().includes(first.value.toLowerCase())) message.textContent = 'The hint gives the password away.';
     else if (inSettings && !/^\S+@\S+\.\S+$/.test(address)) message.textContent = 'Type your Gmail address first.';
     if (message.textContent) return;
     try {
       const salt = toText(bytes(16));
-      keep({ salt, hash: await scramble(first.value, salt), hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode(), face: lock?.face });
+      keep({ salt, hash: await scramble(first.value, salt), digits: true, hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode() });
     } catch (error) {
       console.error(error);
       message.textContent = 'The password could not be saved. Try again.';
@@ -160,19 +130,18 @@ function sendCode() {
 
 // The lock screen. Everything else is hidden while it is up (.locked in css/tailwind.css), and is just as it was after.
 let isLocked = false;
-let faceFails = 0;
 let wrong = 0;
 let opened = () => {};
 
 const gate = el('dialog', { class: 'gate', 'aria-label': 'Locked', on: { cancel: (event) => event.preventDefault() } },
   el('div', { class: 'top-strip', 'aria-hidden': 'true' }),
   el('h1', { class: 'title', role: 'img', 'aria-label': 'Writer’s Corner' }),
-  el('button', { type: 'button', class: 'glass', on: { click: unlock } }, 'Unlock'));
+  el('button', { type: 'button', class: 'glass', on: { click: askPassword } }, 'Unlock'));
 
 function lockNow() {
   if (isLocked || !read()) return;
   isLocked = true;
-  faceFails = wrong = 0;
+  wrong = 0;
   document.activeElement?.blur();
   popUp.close();
   root.classList.add('locked');
@@ -188,29 +157,8 @@ function open() {
   opened();
 }
 
-// Face ID first. After it fails twice in a row, the password.
-let isAsking = false;
-async function unlock() {
-  const { face } = read() ?? {};
-  if (!face || !window.PublicKeyCredential) {
-    askPassword();
-    return;
-  }
-  if (isAsking) return;
-  isAsking = true;
-  const isRight = await checkFace(face).catch((error) => troubleWith('Face ID didn’t work.', error));
-  isAsking = false;
-  if (isRight) {
-    faceTrouble = '';
-    open();
-    return;
-  }
-  faceFails += 1;
-  if (faceFails >= FACE_TRIES) askPassword();
-}
-
 function askPassword() {
-  const field = secret('Password');
+  const field = secret('Password', read().digits);
   const message = note();
   const hint = note();
   const showHint = () => {
@@ -265,26 +213,10 @@ function draw(isSmooth = true) {
       sendCode();
     }, true));
   } else if (isOn) {
-    const message = note();
-    message.textContent = faceTrouble;
-    inside.replaceChildren(row(
-      glass('Change Password', () => {
-        isMaking = true;
-        draw();
-      }),
-      glass('Set Up Face ID', async () => {
-        message.textContent = faceTrouble = '';
-        try {
-          const face = await setUpFace(); // first, because the iPhone only allows it right after a tap
-          if (!read()) return; // turned off meanwhile
-          keep({ ...read(), face });
-          message.textContent = 'Face ID is ready.';
-        } catch (error) {
-          troubleWith('Face ID wasn’t set up.', error);
-          message.textContent = faceTrouble;
-        }
-      }),
-    ), message);
+    inside.replaceChildren(glass('Change Password', () => {
+      isMaking = true;
+      draw();
+    }));
   }
   reveal(inside, isOn || isMaking, isSmooth);
 }
