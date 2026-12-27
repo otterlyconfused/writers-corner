@@ -4,7 +4,7 @@
 //   salt, hash  the password, scrambled so it can't be read back
 //   hint        shown after three wrong passwords
 //   email, code where the recovery code is sent, and the code. The app sends nothing: it opens Gmail with the email written.
-//   face        the id of the passkey that Face ID unlocks. Missing if Face ID couldn't be set up.
+//   face        the id of the passkey that Face ID unlocks. Missing until Face ID is set up, which only its button does.
 // It is a lock on the door: the writing itself is not scrambled. It is left out of backups on purpose, so a forgotten
 // password can never lock a restored copy.
 import { el } from './dom.js';
@@ -77,9 +77,12 @@ const glass = (name, click) => el('button', { type: click ? 'button' : 'submit',
 const link = (name, click) => el('button', { type: 'button', class: 'link', on: { click } }, name);
 const row = (...buttons) => el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-4 gap-y-2' }, ...buttons);
 const note = () => el('p', { class: 'py-1 text-muted empty:hidden', role: 'status' });
+// Passwords are typed in plain sight, as asked. A real password field would also make iPhones offer to make up a password,
+// save it, or use a passkey.
 function word(name, attributes = {}) {
-  return el('input', { class: 'word', type: 'password', placeholder: name, 'aria-label': name, autocapitalize: 'none', ...attributes });
+  return el('input', { class: 'word', type: 'text', placeholder: name, 'aria-label': name, autocomplete: 'off', autocapitalize: 'none', ...attributes });
 }
+const secret = (name) => word(name, { autocorrect: 'off', spellcheck: 'false' });
 function form(submit, ...inside) {
   let isBusy = false;
   return el('form', {
@@ -110,9 +113,9 @@ function pop(...inside) {
 // Makes a password: in Settings, with an email, and after a recovery code, without.
 function passwordForm(done, inSettings) {
   const lock = read();
-  const first = word('New Password', { autocomplete: 'new-password' });
-  const hint = word('Hint', { type: 'text', autocomplete: 'off', autocapitalize: 'sentences' });
-  const email = word('Your Gmail', { type: 'email', autocomplete: 'email' });
+  const first = secret('New Password');
+  const hint = word('Hint', { autocapitalize: 'sentences' });
+  const email = word('Your Gmail', { type: 'email' });
   const message = note();
   return form(async () => {
     message.textContent = '';
@@ -122,14 +125,8 @@ function passwordForm(done, inSettings) {
     else if (inSettings && !/^\S+@\S+\.\S+$/.test(address)) message.textContent = 'Type your Gmail address first.';
     if (message.textContent) return;
     try {
-      let face = lock?.face;
-      // First, because the iPhone only allows it right after a tap. Without it, Unlock asks for the password.
-      if (inSettings && !face) {
-        faceTrouble = '';
-        face = await setUpFace().catch((error) => troubleWith('Face ID wasn’t set up.', error));
-      }
       const salt = toText(bytes(16));
-      keep({ salt, hash: await scramble(first.value, salt), hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode(), face });
+      keep({ salt, hash: await scramble(first.value, salt), hint: hint.value.trim(), email: address, code: lock?.code ?? makeCode(), face: lock?.face });
     } catch (error) {
       console.error(error);
       message.textContent = 'The password could not be saved. Try again.';
@@ -213,7 +210,7 @@ async function unlock() {
 }
 
 function askPassword() {
-  const field = word('Password', { autocomplete: 'current-password' });
+  const field = secret('Password');
   const message = note();
   const hint = note();
   const showHint = () => {
@@ -236,7 +233,7 @@ function askPassword() {
 }
 
 function askCode() {
-  const field = word('Recovery Code', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' });
+  const field = word('Recovery Code', { autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' });
   const message = note();
   pop(form(() => {
     if (plain(field.value) === plain(read().code)) pop(passwordForm(open, false));
