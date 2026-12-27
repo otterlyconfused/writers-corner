@@ -86,7 +86,7 @@ Chosen so far:
 
 - Minimal, everywhere: short, quiet lists and few words. Drop-downs have a little arrow right next to the name, start closed, and any number can be open at once.
 - The background never moves. On every page, only the text scrolls, over it.
-- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus.
+- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. The one exception is the choices in Settings: each is a tiny, see-through bubble that looks like clear glass.
 
 These are only what any iPhone app needs:
 
