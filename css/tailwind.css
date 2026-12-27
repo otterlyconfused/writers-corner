@@ -1,8 +1,35 @@
 /* Source styles. Run scripts/build-css.sh to generate styles.css.
-   The look isn't designed yet. Add its colors and fonts in an @theme block when they are chosen. */
+   Only the background is chosen so far. Add other colors and fonts to @theme as they are settled. */
 @import "tailwindcss" source(none);
 @source "../index.html";
 @source "../js";
+
+/* Very faded linen beige. The surface color is also in index.html and manifest.webmanifest. */
+@theme {
+  --color-surface: #f3ede1;
+  --color-panel: #faf7f0; /* the menu */
+  --color-line: #ded4c2; /* thin dividing lines */
+}
+
+@layer base {
+  :root {
+    /* Woven threads running across and down, see-through, over the surface color. Drawn in code, so it works offline. */
+    --linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .38 0 0 0 0 .25 2.4 0 0 0 -.95'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .01' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .38 0 0 0 0 .25 2.4 0 0 0 -.95'/%3E%3C/filter%3E%3Cg opacity='.13'%3E%3Crect width='400' height='400' filter='url%28%23a%29'/%3E%3Crect width='400' height='400' filter='url%28%23b%29'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+/* The linen behind the page. It is a layer of its own that stays still while the page scrolls over it, because
+   iPhones ignore background-attachment: fixed. It reaches past the screen, so no edge shows when a page bounces. */
+@utility linen-behind {
+  &::before {
+    content: "";
+    position: fixed;
+    inset: -10rem 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--linen) 0 0 / 400px 400px;
+  }
+}
 
 /* Page padding that stays clear of the screen cutout and home bar. */
 @utility p-safe {

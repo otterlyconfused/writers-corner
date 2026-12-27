@@ -2,7 +2,7 @@
 
 A private writing app that runs on iPhone as a Home Screen web app. It is for journaling, and just as much for planning and writing short stories and books, so plan for long pieces of writing and not only short entries.
 
-**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly four items: Journaling, Rant Space, Writing Projects and Writing Notes. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: its icon, its whole look, what else the home page shows, and what each of the four places is like. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
+**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly four items: Journaling, Rant Space, Writing Projects and Writing Notes. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: its icon, the rest of its look, what else the home page shows, and what each of the four places is like. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -79,7 +79,7 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 ## Design basics
 
-The look is not designed yet: the black and white, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
+The background is a very faded linen beige with a soft woven texture, which stays still while the page scrolls (`bg-surface` with `linen-behind`). The rest of the look is not designed yet: the black text, the font and the style of the menu are stand-ins. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
 
 These are only what any iPhone app needs:
 

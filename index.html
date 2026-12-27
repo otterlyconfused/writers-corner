@@ -1,26 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="bg-surface">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Writer’s Corner</title>
   <meta name="description" content="A private, offline place to write.">
+  <meta name="theme-color" content="#f3ede1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Writer’s Corner">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body class="linen-behind">
   <main class="min-h-dvh p-safe text-[17px]">
-    <!-- Colors and font are stand-ins until the look is chosen. -->
+    <!-- The font and menu style are stand-ins until the look is chosen. -->
     <header class="relative flex items-center justify-between">
       <h1 class="text-[28px] font-semibold">Writer’s Corner</h1>
       <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu" class="-mr-2.5 grid size-11 place-items-center">
         <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
       <!-- These don't open anything yet. -->
-      <nav id="menu" aria-label="Menu" class="invisible absolute top-13 right-0 w-56 -translate-y-2 divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-300 bg-white opacity-0 shadow-xl transition-all duration-150 data-open:visible data-open:translate-y-0 data-open:opacity-100">
+      <nav id="menu" aria-label="Menu" class="invisible absolute top-13 right-0 w-56 -translate-y-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel opacity-0 shadow-xl transition-all duration-150 data-open:visible data-open:translate-y-0 data-open:opacity-100">
         <button type="button" class="block min-h-12 w-full px-4 text-left">Journaling</button>
         <button type="button" class="block min-h-12 w-full px-4 text-left">Rant Space</button>
         <button type="button" class="block min-h-12 w-full px-4 text-left">Writing Projects</button>
