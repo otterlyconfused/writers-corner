@@ -12,18 +12,20 @@ const DEFAULTS = {
 
 // linen: how strong the light and dark threads are. Measured by scripts/match-linen.py, so the weave shows as much on
 // every color as on Beige, which is a picture of its own. paint: how strong the painted wall is.
+// band: the line on a folder's tile, where bandFor doesn't make it. isFilled: the folder icon is filled in.
 // also: text colors that are a little hard to read there, but were asked for.
 const BACKGROUNDS = {
-  Beige: { color: '#f0e9dc', paint: 0.14 },
-  Blue: { color: '#003158', linen: [0.054, 0.333], paint: 0.5 },
-  'Dusty Blue': { color: '#3d6b88', linen: [0.079, 0.183], paint: 0.27, also: ['Black', 'Navy Blue'] },
-  'Lake Blue': { color: '#0076a9', linen: [0.097, 0.169], paint: 0.25, also: ['Black', 'Navy Blue'] },
+  Beige: { color: '#f0e9dc', paint: 0.14, band: '#936f4e' },
+  Blue: { color: '#003158', linen: [0.054, 0.333], paint: 0.5, band: '#256bb1', isFilled: true },
+  'Dusty Blue': { color: '#3d6b88', linen: [0.079, 0.183], paint: 0.27, isFilled: true, also: ['Black', 'Navy Blue'] },
+  'Lake Blue': { color: '#0076a9', linen: [0.097, 0.169], paint: 0.25, isFilled: true, also: ['Black', 'Navy Blue'] },
   'Blue-Gray': { color: '#43576b', linen: [0.067, 0.212], paint: 0.32 },
   Teal: { color: '#00546b', linen: [0.07, 0.227], paint: 0.34 },
   Eucalyptus: { color: '#4f7568', linen: [0.082, 0.173], paint: 0.26, also: ['Black', 'Navy Blue'] },
   'Sage Green': { color: '#8c9c80', linen: [0.121, 0.133], paint: 0.2 },
   'Forest Green': { color: '#063618', linen: [0.053, 0.345], paint: 0.52 },
-  Lavender: { color: '#a3a2c8', linen: [0.142, 0.123], paint: 0.26 },
+  Periwinkle: { color: '#535ec6', linen: [0.084, 0.179], paint: 0.28 },
+  Lavender: { color: '#9896be', linen: [0.125, 0.131], paint: 0.26 },
   Plum: { color: '#3f123c', linen: [0.052, 0.411], paint: 0.62 },
   Mulberry: { color: '#874a68', linen: [0.076, 0.196], paint: 0.29 },
   Raspberry: { color: '#5c0a30', linen: [0.068, 0.33], paint: 0.49 },
@@ -130,12 +132,14 @@ function lightness(hex) {
     - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
 }
 
-// The line on a folder's tile is the background's own color: deeper, or lighter on the very dark ones. Beige gets brown.
-function bandFor(background) {
-  if (background === 'Beige') return 'oklch(0.49 0.062 62)';
-  const { color } = BACKGROUNDS[background];
+// The line on a folder's tile is the background's own color: deeper, or lighter on the very dark ones.
+// The folder icon is a little deeper than the line, because it is small.
+function bandFor(background, isIcon = false) {
+  const { color, band } = BACKGROUNDS[background];
+  if (band) return band;
   const light = lightness(color);
-  return `oklch(from ${color} ${(light < 0.4 ? light + 0.2 : light - 0.19).toFixed(3)} c h)`;
+  const change = light < 0.4 ? 0.2 : light < 0.55 && !isIcon ? -0.11 : -0.19;
+  return `oklch(from ${color} ${(light + change).toFixed(3)} c h)`;
 }
 
 // Text colors that are too hard to read on a background aren't offered.
@@ -192,7 +196,9 @@ function styleFor(place) {
     '--shine': isDark ? 0.08 : 0.26,
     '--edge': isDark ? 0.14 : 0.42,
     '--band': bandFor(settings.background),
-    '--folder': lightness(ink) > 0.6 ? `color-mix(in oklab, ${color} 45%, white)` : bandFor(settings.background), // its icon
+    // The folder icon.
+    '--folder': lightness(ink) > 0.6 ? `color-mix(in oklab, ${color} 45%, white)` : bandFor(settings.background, true),
+    '--folder-fill': BACKGROUNDS[settings.background].isFilled ? 1 : 0.14,
     '--font-sans': FONTS[settings.font],
     '--size': `${settings.size}px`,
     '--thickness': THICKNESSES[settings.thickness],

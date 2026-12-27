@@ -89,7 +89,7 @@ Chosen so far:
 - The background never moves. On every page, only the text scrolls, over it.
 - Every page has its own Page Settings button, including any page added later. The one exception is the grid, which follows the look of Writing Notes.
 - Each line in a list of settings is only a name and its arrow, not the current choice.
-- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. Folders have a thin line over and under the name, except in Writing Notes. The tiles of its grid are soft glass, and a folder's tile has a line across the top with its title in it, in a color made from the background (`bandFor` in `js/settings.js`): brown on Beige, deeper on the others, lighter on the very dark ones. The one other exception is choices and buttons: each is a tiny, see-through bubble that looks like clear glass, very soft and low in contrast. The color choices are not glass, only plain, flat dots.
+- Writing goes straight onto the background. No boxes, bubbles, borders or fills around anything that is typed in, or around lists and menus. Folders have a thin line over and under the name, except in Writing Notes. The tiles of its grid are soft glass, and a folder's tile has a line across the top with its title in it, in a color made from the background (`bandFor` in `js/settings.js`): brown on Beige, deeper on most others, lighter on the very dark ones, or a shade picked by hand (`band` in `BACKGROUNDS`). The one other exception is choices and buttons: each is a tiny, see-through bubble that looks like clear glass, very soft and low in contrast. The color choices are not glass, only plain, flat dots.
 
 These are only what any iPhone app needs:
 

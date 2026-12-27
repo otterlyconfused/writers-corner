@@ -57,8 +57,9 @@
     --safe-bottom: env(safe-area-inset-bottom);
     --size: 18px;
     --thickness: 300;
-    --band: oklch(0.49 0.062 62);
-    --folder: oklch(0.49 0.062 62);
+    --band: #936f4e;
+    --folder: #936f4e;
+    --folder-fill: 0.14;
     --hairline: 0;
     --lines: 1.6; /* line spacing, for writing */
     --letters: 0em;
