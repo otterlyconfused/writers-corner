@@ -499,7 +499,7 @@
     height: 100dvh;
     max-width: none;
     max-height: none;
-    padding-bottom: 66.67dvh; /* so the name and the button sit in the middle of the top third */
+    padding-bottom: 44dvh; /* so the name and the button sit a little above the middle */
     color: inherit;
     background: none;
 
