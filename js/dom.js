@@ -1,3 +1,5 @@
+import { reveal } from './motion.js';
+
 // Makes an element: el('button', { class: '…', on: { click } }, 'Text').
 export function el(tag, { on = {}, ...attributes } = {}, ...children) {
   const node = document.createElement(tag);
@@ -20,10 +22,10 @@ export function dropDown(name, content) {
   content.id = `drop-down-${made += 1}`;
   content.hidden = true;
   const button = el('button', { type: 'button', class: 'drop-down', 'aria-expanded': 'false', 'aria-controls': content.id }, name, arrow());
-  const open = (isOpen) => {
-    content.hidden = !isOpen;
+  const open = (isOpen, isSmooth = false) => {
+    reveal(content, isOpen, isSmooth);
     button.setAttribute('aria-expanded', String(isOpen));
   };
-  button.addEventListener('click', () => open(content.hidden));
+  button.addEventListener('click', () => open(button.getAttribute('aria-expanded') === 'false', true));
   return { open, nodes: [button, content] };
 }

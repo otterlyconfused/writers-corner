@@ -1,6 +1,7 @@
 // Shows one page at a time. The part of the address after # says which, so swiping back works.
 import { backup } from './backup.js';
 import { protect, startLock } from './lock.js';
+import { arrive } from './motion.js';
 import { writingPlace } from './place.js';
 import { settingsList, wear } from './settings.js';
 
@@ -50,6 +51,29 @@ function fitView() {
 }
 view.addEventListener('resize', fitView);
 
-addEventListener('hashchange', show);
+// The side a page comes from. Back is somewhere that was just visited, or less deep inside.
+const visited = [location.hash || '#home'];
+const depth = (hash) => (hash === '#home' ? 0 : hash.split('/').length);
+function sideOf(hash) {
+  const isBack = visited.includes(hash) || depth(hash) < depth(visited.at(-1));
+  if (visited.includes(hash)) visited.length = visited.lastIndexOf(hash) + 1;
+  else if (isBack) visited.splice(0, visited.length, hash);
+  else visited.push(hash);
+  return isBack ? -20 : 20;
+}
+
+let isMoved = false; // swiping back already moves the page
+addEventListener('popstate', (event) => {
+  isMoved = event.hasUAVisualTransition === true;
+});
+addEventListener('hashchange', () => {
+  const side = sideOf(location.hash || '#home');
+  show();
+  if (!isMoved) arrive(current.main, side);
+  isMoved = false;
+});
 show();
-startLock(() => wear(current.place));
+startLock(() => {
+  wear(current.place);
+  arrive(current.main);
+});

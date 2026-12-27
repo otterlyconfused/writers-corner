@@ -67,10 +67,12 @@
     --shine: 0.26; /* how bright the glass is, and its edge */
     --edge: 0.42;
     background: var(--color-surface);
+    transition: background-color 0.28s;
   }
 
   body {
     height: 100dvh;
+    padding-top: var(--safe-top); /* only the background is behind the clock, never words, which iPhones could blur */
     overflow: hidden; /* only the pages scroll */
     color: var(--color-ink);
     font-size: var(--size);
@@ -93,6 +95,7 @@
     z-index: -1;
     pointer-events: none;
     background-size: 400px 400px;
+    transition: opacity 0.28s;
   }
 
   body::before {
@@ -111,13 +114,12 @@
   }
 }
 
-/* A page. Its words scroll over the still background, and fade out before they reach the clock. */
+/* A page. Its words scroll over the still background, from just under the clock. */
 @utility page {
-  height: var(--view, 100dvh); /* what the keyboard leaves free (js/pages.js) */
+  height: calc(var(--view, 100dvh) - var(--safe-top)); /* what the keyboard leaves free (js/pages.js) */
   overflow-y: auto;
   scrollbar-width: none;
-  padding: calc(var(--safe-top) + 1rem) 1.5rem calc(var(--safe-bottom) + 1rem);
-  mask-image: linear-gradient(transparent calc(var(--safe-top) - 13px), #000 calc(var(--safe-top) + 7px));
+  padding: 1rem 1.5rem calc(var(--safe-bottom) + 1rem);
 }
 
 /* The app's name, drawn as joined handwriting. It takes the text color, and grows with the text size. */
@@ -366,6 +368,10 @@
   min-height: 3.5rem;
   text-align: left;
 
+  & > svg {
+    transition: rotate 0.24s;
+  }
+
   &[aria-expanded="true"] > svg {
     rotate: 180deg;
   }
@@ -554,5 +560,33 @@
         translate: 20px 0;
       }
     }
+  }
+}
+
+/* Small, quiet movements. The others are in js/motion.js. */
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: var(--drop, 0);
+  }
+}
+
+.pop-up[open] {
+  --drop: 0 -10px;
+
+  animation: appear 0.24s cubic-bezier(0.25, 0.7, 0.25, 1);
+
+  &::backdrop {
+    animation: appear 0.24s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -8,6 +8,7 @@
 // It is a lock on the door: the writing itself is not scrambled. It is left out of backups on purpose, so a forgotten
 // password can never lock a restored copy.
 import { el } from './dom.js';
+import { reveal } from './motion.js';
 import { wear } from './settings.js';
 
 const FACE_TRIES = 2;
@@ -245,29 +246,29 @@ const toggle = el('button', {
   },
 }, 'Password Protect', el('span', {}));
 
-function draw() {
+function draw(isSmooth = true) {
   const isOn = Boolean(read());
   toggle.setAttribute('aria-checked', String(isOn || isMaking));
-  inside.hidden = !isOn && !isMaking;
   if (isMaking) {
     inside.replaceChildren(passwordForm(() => {
       isMaking = false;
       draw();
       sendCode();
     }, true));
-  } else {
+  } else if (isOn) {
     inside.replaceChildren(glass('Change Password', () => {
       isMaking = true;
       draw();
     }));
   }
+  reveal(inside, isOn || isMaking, isSmooth);
 }
 
 export const protect = {
   nodes: [toggle, inside],
   open: () => {
     isMaking = false;
-    draw();
+    draw(false);
   },
 };
 

@@ -19,6 +19,7 @@ const APP_FILES = [
   'js/grid.js',
   'js/holding.js',
   'js/lock.js',
+  'js/motion.js',
   'js/pages.js',
   'js/place.js',
   'js/settings.js',

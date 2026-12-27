@@ -6,6 +6,7 @@ import { flush, folders, load, remove, save, writings } from './db.js';
 import { el } from './dom.js';
 import { tileGrid } from './grid.js';
 import { holdable } from './holding.js';
+import { arrive, reveal } from './motion.js';
 import { settingsList } from './settings.js';
 import { dayOf, localTime } from './time.js';
 import { writingSpace } from './writing.js';
@@ -49,12 +50,12 @@ export function writingPlace(place, title) {
   const settings = settingsList(place, { before: [writing.typing], changed: writing.refit });
   settings.element.id = `${place}-settings`;
   const button = el('button', { type: 'button', class: 'glass', 'aria-controls': settings.element.id }, 'Page Settings');
-  function openSettings(isOpen) {
+  function openSettings(isOpen, isSmooth = false) {
     if (isOpen) settings.show();
-    settings.element.hidden = !isOpen;
+    reveal(settings.element, isOpen, isSmooth);
     button.setAttribute('aria-expanded', String(isOpen));
   }
-  button.addEventListener('click', () => openSettings(settings.element.hidden));
+  button.addEventListener('click', () => openSettings(button.getAttribute('aria-expanded') !== 'true', true));
 
   const topRow = el('div', { class: 'flex items-center justify-between' }, back, button);
   const grid = hasGrid && tileGrid({ place, title, scroller: main, inFolder, pagesIn, putAt });
@@ -161,12 +162,12 @@ export function writingPlace(place, title) {
             },
           },
         }, path)));
-      where.hidden = false;
+      reveal(where, true);
       button.setAttribute('aria-expanded', 'true');
     }
 
     function close() {
-      where.hidden = true;
+      reveal(where, false, false);
       for (const button of buttons) button.setAttribute('aria-expanded', 'false');
     }
 
@@ -192,13 +193,13 @@ export function writingPlace(place, title) {
     const inside = contents(folder.id);
     const name = el('button', { type: 'button', class: 'folder', 'data-row': folder.id }, 
       el('span', { class: 'truncate' }, folder.name), el('span', { class: 'text-muted' }, String(pagesIn(folder.id))));
-    const open = (isOpen) => {
-      inside.hidden = !isOpen;
+    const open = (isOpen, isSmooth = false) => {
+      reveal(inside, isOpen, isSmooth);
       name.setAttribute('aria-expanded', String(isOpen));
       if (isOpen) openFolders.add(folder.id);
       else openFolders.delete(folder.id);
     };
-    name.addEventListener('click', () => open(inside.hidden));
+    name.addEventListener('click', () => open(name.getAttribute('aria-expanded') === 'false', true));
     open(openFolders.has(folder.id));
     return el('div', { 'data-folder': '' }, name, inside);
   }
@@ -213,15 +214,15 @@ export function writingPlace(place, title) {
     if (isEmpty) name.setAttribute('data-empty', '');
     const arrow = el('a', { href: `#${place}/${folder.id}`, 'aria-label': `Open ${folder.name}`, class: 'flex w-11 shrink-0 items-center justify-end text-muted' });
     arrow.innerHTML = FOLDER_ARROW;
-    const open = (isOpen) => {
-      inside.hidden = !isOpen;
+    const open = (isOpen, isSmooth = false) => {
+      reveal(inside, isOpen, isSmooth);
       name.setAttribute('aria-expanded', String(isOpen));
       if (isOpen) openFolders.add(folder.id);
       else openFolders.delete(folder.id);
     };
     name.addEventListener('click', () => {
       if (isEmpty) location.hash = `${place}/${folder.id}`;
-      else open(inside.hidden);
+      else open(name.getAttribute('aria-expanded') === 'false', true);
     });
     open(!isEmpty && openFolders.has(folder.id));
     return el('div', { 'data-folder': '' }, el('div', { class: 'flex' }, name, arrow), inside);
@@ -346,12 +347,12 @@ export function writingPlace(place, title) {
     if (!items.length) return [];
     const inside = el('div', { class: 'pl-5' }, el('p', { class: 'pt-3 text-[.8em] text-muted' }, `Kept for ${KEPT_DAYS} days.`), ...items.map(deletedRow));
     const name = el('button', { type: 'button', class: 'folder mt-10 text-muted' }, el('span', { class: 'truncate' }, 'Recently Deleted'), el('span', {}, String(items.length)));
-    const open = (isOpen) => {
+    const open = (isOpen, isSmooth = false) => {
       isDeletedOpen = isOpen;
-      inside.hidden = !isOpen;
+      reveal(inside, isOpen, isSmooth);
       name.setAttribute('aria-expanded', String(isOpen));
     };
-    name.addEventListener('click', () => open(inside.hidden));
+    name.addEventListener('click', () => open(name.getAttribute('aria-expanded') === 'false', true));
     open(isDeletedOpen);
     return [el('div', {}, name, inside)];
   }
@@ -362,6 +363,7 @@ export function writingPlace(place, title) {
     const pages = all.filter(isPage).length;
     const days = Math.max(1, Math.ceil(KEPT_DAYS - (Date.now() - item.deleted) / DAY_MS));
     const choices = el('div', { class: 'pb-4', hidden: '' });
+    let isChoosing = false;
     const button = (label, click) => el('button', { type: 'button', class: 'glass', on: { click } }, label);
     const showChoices = () => choices.replaceChildren(el('div', { class: 'flex gap-x-2' }, button('Put Back', () => putBack(item)), button('Delete Forever', ask)));
     function ask() {
@@ -374,7 +376,7 @@ export function writingPlace(place, title) {
       type: 'button', class: 'menu-item',
       on: {
         click: () => {
-          choices.hidden = !choices.hidden;
+          reveal(choices, isChoosing = !isChoosing);
         },
       },
     }, el('span', { class: 'min-w-0 py-1.5' },
@@ -446,6 +448,7 @@ export function writingPlace(place, title) {
     history.pushState(null, '', `#${place}/${record.id}`);
     showPage(record);
     writing.focus(); // at once, or the iPhone keyboard doesn't open
+    arrive(main, 20);
   }
 
   function showPage(record) {

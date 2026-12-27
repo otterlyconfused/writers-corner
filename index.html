@@ -9,6 +9,8 @@
   <meta name="description" content="A private, offline place to write.">
   <meta name="theme-color" content="#f0e9dc">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- Lets the background reach the top of the screen. iPhones only read this when the app is added to the Home Screen. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Writer’s Corner">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="images/title.svg" as="image">
@@ -27,12 +29,12 @@
 <body>
   <main data-page="home" class="page">
     <h1 class="title mx-auto" role="img" aria-label="Writer’s Corner"></h1>
-    <nav aria-label="Pages" class="mt-7 flex flex-col items-center gap-y-4">
-      <a href="#journaling" class="glass">Journaling</a>
-      <a href="#rant-space" class="glass">Rant Space</a>
-      <a href="#writing-projects" class="glass">Writing Projects</a>
-      <a href="#writing-notes" class="glass">Writing Notes</a>
-      <a href="#settings" class="glass">Settings</a>
+    <nav aria-label="Pages" class="mx-auto mt-16 flex max-w-72 flex-col gap-y-5">
+      <a href="#journaling" class="glass py-2.5 text-center">Journaling</a>
+      <a href="#rant-space" class="glass py-2.5 text-center">Rant Space</a>
+      <a href="#writing-projects" class="glass py-2.5 text-center">Writing Projects</a>
+      <a href="#writing-notes" class="glass py-2.5 text-center">Writing Notes</a>
+      <a href="#settings" class="glass py-2.5 text-center">Settings</a>
     </nav>
   </main>
 
