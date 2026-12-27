@@ -115,6 +115,15 @@
   mask-image: linear-gradient(transparent calc(var(--safe-top) - 13px), #000 calc(var(--safe-top) + 7px));
 }
 
+/* The app's name, drawn as one joined line of handwriting. It takes the text color, and grows with the text size. */
+@utility title {
+  width: 14.2em;
+  max-width: 100%;
+  aspect-ratio: 5555 / 840;
+  background: currentColor;
+  mask: url("../images/title.svg") center / contain no-repeat;
+}
+
 /* The space to write in. It has no box: words go straight onto the background. It reaches both edges of the screen,
    and everything in it is a plain text field. */
 @utility space {

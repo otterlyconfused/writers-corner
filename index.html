@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Writer’s Corner">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="images/title.svg" as="image">
   <link rel="preload" href="vendor/open-sans/open-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script>
@@ -22,7 +23,7 @@
 </head>
 <body>
   <main data-page="home" class="page">
-    <h1 class="text-[1.5em] leading-tight">Writer’s Corner</h1>
+    <h1 class="title" role="img" aria-label="Writer’s Corner"></h1>
     <button type="button" id="menu-button" class="drop-down mt-2" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" aria-label="Menu" hidden>
       <a href="#journaling" class="menu-item">Journaling</a>

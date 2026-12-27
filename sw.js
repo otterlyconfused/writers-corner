@@ -11,6 +11,7 @@ const APP_FILES = [
   'images/linen.webp',
   'images/linen-light.webp',
   'images/linen-dark.webp',
+  'images/title.svg',
   'js/app.js',
   'js/backup.js',
   'js/db.js',
