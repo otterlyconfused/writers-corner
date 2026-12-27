@@ -57,8 +57,9 @@
     --safe-bottom: env(safe-area-inset-bottom);
     --size: 18px;
     --thickness: 300;
-    --band: #936f4e;
-    --folder: #936f4e;
+    --band: #bb9d90;
+    --band-ink: #000000;
+    --folder: #906d5f;
     --folder-fill: 0.14;
     --hairline: 0;
     --lines: 1.6; /* line spacing, for writing */
@@ -254,7 +255,7 @@
       overflow: hidden;
       padding-inline: 14px;
       background: var(--band);
-      color: #fff;
+      color: var(--band-ink);
       font-size: 13px;
       font-weight: 500;
       line-height: 25px;
