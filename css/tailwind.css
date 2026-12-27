@@ -535,7 +535,7 @@
 
       & img {
         clip-path: var(--torn);
-        opacity: 0.45;
+        opacity: 0.72;
       }
     }
 
