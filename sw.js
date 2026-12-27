@@ -9,9 +9,6 @@ const APP_FILES = [
   'manifest.webmanifest',
   'css/styles.css',
   'js/app.js',
-  'vendor/open-sans/open-sans.woff2',
-  'vendor/open-sans/open-sans-medium.woff2',
-  'vendor/open-sans/open-sans-bold.woff2',
 ];
 
 self.addEventListener('install', (event) => {

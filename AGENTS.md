@@ -2,7 +2,7 @@
 
 A private journal that runs on iPhone as a Home Screen web app.
 
-**Status:** only the foundation exists. The app opens to a single page with its name on the default background, and works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, what the home page shows and what a journal entry holds. "Journal" is a working name. The app isn't published yet, and has no address.
+**Status:** only the foundation exists. The app opens to a plain, unstyled page with its name, and works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, its whole look, what the home page shows and what a journal entry holds. "Journal" is a working name. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -41,18 +41,17 @@ You have standing permission to commit to `main` locally. Don't ask, and don't u
 Plain HTML and JavaScript modules, styled with Tailwind CSS v4. There is no package manager or framework, and Node is not needed. The only build step is the CSS. GitHub Pages will serve the repo root and build nothing itself, so the generated CSS is committed. To preview, serve the repo root with any static file server.
 
 - `index.html`, `css/`, `js/`: the app
-- `css/tailwind.css`: Tailwind source, with the theme colors and custom utilities. Edit this one.
+- `css/tailwind.css`: Tailwind source and custom utilities. Edit this one.
 - `css/styles.css`: generated. Never edit it by hand.
 - `scripts/build-css.sh`: builds the CSS. It downloads Tailwind into the gitignored `.tools/` folder the first time.
 - `sw.js`: offline support. Add every new app file to `APP_FILES`, or it may be missing offline.
 - `manifest.webmanifest`: Home Screen name. There is no icon yet; add `icons/` and list them here and in `index.html` when it is chosen.
-- `vendor/open-sans/`: the font for all text (`font-sans`, the default) in light, medium and bold, with its license
 
 Rules:
 
 - Run `scripts/build-css.sh` after changing any class name or `css/tailwind.css`, and commit the result. Without this, new styles silently don't appear.
 - Write class names out in full in `index.html` or `js/`. Tailwind can't find names assembled from pieces, such as `bg-${color}-500`. If classes go anywhere else, add an `@source` line.
-- Put shared colors in `@theme`. The app is dark Prussian blue with a wall paint texture, and looks the same in light and dark mode, so colors are single values, not `light-dark()` pairs. Always use the theme colors, never a fixed one.
+- Once colors and fonts are chosen, put them in `@theme` and always use them from there, never a fixed value.
 - Use relative URLs (`js/app.js`, not `/js/app.js`). The live app will be in a subfolder.
 - Libraries are fine when they save real work. Save a copy in `vendor/`; never load from a CDN.
 - Only Safari on current iOS matters, so use modern web features freely.
@@ -79,16 +78,14 @@ Nothing is stored yet. When it is, entries will exist only on the phone, in Inde
 
 ## Design basics
 
-- The background never moves. Only the text scrolls, over it, on every page (`paint-behind`; pages in a dialog scroll inside it, so `bg-paint` already stays still there).
-- Keep the whole app as simple and clean as possible. Show only what is needed at that moment, with few words, few options and no pop-ups on top of pop-ups. Before adding anything, look for something to leave out.
-- Design for a phone held in one hand. Keep content clear of the screen cutout and home bar with `env(safe-area-inset-*)` (`p-safe`, `pb-safe`).
-- Writing must be quick to start: few taps, large targets (at least 44px).
-- Allow the phone's autocorrect, spell check and capitals wherever words are typed. Only dates and times turn autocorrect off.
-- Keep input text at 16px or larger, or iOS zooms in. Keep contrast readable. The look is the same in light and dark mode.
-- All text (menus, buttons, labels, headings and entries) uses one font and thickness: Open Sans Light (300). Don't set a font or weight on anything.
-- Capitalize the first letter of every word in titles ("Past Entries"). Keep what the person typed as typed.
-- No button shapes, bubbles, pills or circles. Everything tappable is plain text: actions are underlined, list items are plain rows, and anything that opens a list has a down arrow instead of an underline. Only typing spaces have a box, except the journal itself, which is written straight onto the page. Dates and times are faded, underlined text that is typed over, with no picker (`plain-field`). Keep the tap area at least 44px high.
-- The app doesn't diagnose or give medical advice.
+The look is not designed yet: no colors, fonts, layout or style of buttons have been chosen. Design it from scratch with the user. Don't bring in the look, wording or features of any other app. Record choices here as they are made.
+
+These are only what any iPhone app needs:
+
+- Keep content clear of the screen cutout and home bar with `env(safe-area-inset-*)` (`p-safe`).
+- Keep tap areas at least 44px high, and contrast readable.
+- Keep input text at 16px or larger, or iOS zooms in.
+- Allow the phone's autocorrect, spell check and capitals wherever words are typed.
 
 ## Before you push
 
