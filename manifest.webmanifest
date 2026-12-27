@@ -1,7 +1,7 @@
 {
-  "name": "Journal",
-  "short_name": "Journal",
-  "description": "A private, offline journal.",
+  "name": "Writer’s Corner",
+  "short_name": "Writer’s Corner",
+  "description": "A private, offline place to write.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

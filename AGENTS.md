@@ -1,8 +1,8 @@
-# Journal
+# Writer's Corner
 
 A private writing app that runs on iPhone as a Home Screen web app. It is for journaling, and just as much for planning and writing short stories and books, so plan for long pieces of writing and not only short entries.
 
-**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly four items: Journaling, Rant Space, Writing Projects and Writing Notes. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: the app's name, its icon, its whole look, what else the home page shows, and what each of the four places is like. "Journal" is a working name. The app isn't published yet, and has no address.
+**Status:** the home page shows the app's name and a menu button in the top right corner, which opens a drop-down menu (`js/menu.js`) with exactly four items: Journaling, Rant Space, Writing Projects and Writing Notes. They don't open anything yet. Tapping anywhere else closes the menu. The app works offline. Nothing can be written or saved yet. Still to decide: its icon, its whole look, what else the home page shows, and what each of the four places is like. The name, Writer's Corner, is settled and is always shown at the top of the home page. The app isn't published yet, and has no address.
 
 ## Global rule: nothing personal or environment-specific in this repo
 
@@ -24,7 +24,7 @@ This repo will be public. It must never contain anything about the user or the c
 
 ## Git and publishing: publish only when told to
 
-The app has no online home yet. Setting one up (a public GitHub repo, served by GitHub Pages from the root of `main`) needs the user's go-ahead and a settled name, because the address can't change afterwards without losing what was written.
+The app has no online home yet. Setting one up (a public GitHub repo, served by GitHub Pages from the root of `main`) needs the user's go-ahead, because the address can't change afterwards without losing what was written.
 
 Once it has one: **never push unless the user explicitly tells you to publish.** Pushing to `main` publishes the app within a few minutes. Approving a design, or saying a change looks good, is not a request to publish. One request covers only what is ready at that moment, not later changes.
 
