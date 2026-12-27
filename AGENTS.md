@@ -64,7 +64,7 @@ Rules:
 
 Writing exists only on the phone, in IndexedDB (described at the top of `js/db.js`). The look is in `localStorage` (described at the top of `js/settings.js`). There is no server copy, so losing data is the worst bug this app can have.
 
-- Nothing personal leaves the phone: no analytics, trackers or outside requests.
+- Nothing personal leaves the phone: no analytics, trackers or outside requests. The Content-Security-Policy in `index.html` enforces it. Never loosen it, and update its sha256 when the inline script changes.
 - Keep the description of the data format at the top of `js/db.js` up to date.
 - Once there are real entries, every IndexedDB schema change needs a version bump and a migration that keeps existing data. Never delete or recreate a store to fix a problem.
 - Restoring never replaces or removes anything: a page that is different now is added next to it, and one in Recently Deleted comes back. Every new kind of data must be included in both, and older backups must keep importing.
