@@ -52,13 +52,26 @@ export function wordsMenu({ page, look, choose, place }) {
     if (!isOpen) return;
     update();
     fonts.find((font) => font.getAttribute('aria-pressed') === 'true')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    // What is being written stays in sight, over the menu.
+    // What is being written, or is selected, is in sight over the menu.
     const selection = getSelection();
     if (!selection.rangeCount || !page.contains(selection.anchorNode)) return;
-    const { bottom } = selection.getRangeAt(0).getBoundingClientRect();
+    const { top, bottom } = selection.getRangeAt(0).getBoundingClientRect();
     const over = bottom - element.getBoundingClientRect().top + 16;
+    const under = top - page.getBoundingClientRect().top - 60;
     if (bottom && over > 0) page.scrollTop += over;
+    else if (bottom && under < 0) page.scrollTop += under;
   }
+
+  // A tap anywhere else closes it. Scrolling and selecting words don't.
+  let pressed;
+  document.addEventListener('pointerdown', (event) => {
+    pressed = element.hidden || element.contains(event.target) || button.contains(event.target) ? undefined
+      : { x: event.clientX, y: event.clientY, at: event.timeStamp };
+  }, true);
+  document.addEventListener('pointerup', (event) => {
+    if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 10 && event.timeStamp - pressed.at < 400) open(false);
+    pressed = undefined;
+  }, true);
 
   return { button, element, update, close: () => open(false) };
 }

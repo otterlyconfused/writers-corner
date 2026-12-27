@@ -116,7 +116,8 @@ export function writingSpace(page, isDated) {
   const plus = el('button', { type: 'button', class: 'glass photo-plus', 'aria-label': 'Add Photo', on: { click: () => picker.click() } });
   plus.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 1.500v13M1.500 8h13"/></svg>';
   const menu = wordsMenu({ page, look: () => (fieldFor() ? fieldFor().look?.() ?? {} : nextLook), choose, place: () => writing.place });
-  const corner = el('div', { class: 'photo-add' }, menu.element, problem, menu.button, plus, picker);
+  const corner = el('div', { class: 'page-tools' }, problem, menu.button, plus, picker);
+  const holder = el('div', { class: 'words-holder' }, menu.element);
   picker.addEventListener('change', async () => {
     const files = [...picker.files];
     const record = writing;
@@ -419,5 +420,5 @@ export function writingSpace(page, isDated) {
   }
   document.fonts.addEventListener('loadingdone', refit);
 
-  return { title, nodes: [date, space, corner], typing, open, close, focus, refit };
+  return { title, nodes: [date, space, corner, holder], typing, open, close, focus, refit };
 }

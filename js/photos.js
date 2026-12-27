@@ -128,7 +128,8 @@ export function photoLayer(space, page, { moving, changed }) {
   function show(photo) {
     const image = el('img', { alt: 'Photo', draggable: 'false' });
     const corner = el('span', { class: 'photo-corner', 'aria-hidden': 'true' });
-    photo.node = el('div', { class: 'photo', 'data-look': photo.look }, image, corner);
+    const rim = el('img', { alt: '', class: 'photo-rim', draggable: 'false' }); // the picture again, bent by the edge of the glass
+    photo.node = el('div', { class: 'photo', 'data-look': photo.look }, rim, image, corner);
     photo.node.addEventListener('pointerdown', (event) => follow(event, photo, drag(photo)));
     corner.addEventListener('pointerdown', (event) => follow(event, photo, resize(photo)));
     place(photo);
@@ -140,6 +141,7 @@ export function photoLayer(space, page, { moving, changed }) {
       const url = URL.createObjectURL(blob);
       urls.push(url);
       image.src = url;
+      rim.src = url;
     }).catch((error) => console.error('Could not show a photo:', error));
   }
 
