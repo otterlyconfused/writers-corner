@@ -19,7 +19,7 @@ const KEPT_DAYS = 30; // how long something stays in Recently Deleted
 const DAY_MS = 864e5;
 const CLOSEST = 0.01; // the least there can be between two positions
 
-const FOLDER_ICON = '<svg class="shrink-0 text-(--folder) [fill-opacity:var(--folder-fill)]" width="23" height="19" viewBox="0 0 23 19" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 15.5v-12a2 2 0 0 1 2-2h4.600a2 2 0 0 1 1.500.7l1.300 1.500h8.600a2 2 0 0 1 2 2v9.800a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2z"/></svg>';
+const FOLDER_ICON = '<svg class="shrink-0 text-(--folder) [fill-opacity:var(--folder-fill)] [stroke:var(--folder-edge)]" width="23" height="19" viewBox="0 0 23 19" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 15.5v-12a2 2 0 0 1 2-2h4.600a2 2 0 0 1 1.500.7l1.300 1.500h8.600a2 2 0 0 1 2 2v9.800a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2z"/></svg>';
 const FOLDER_ARROW = '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
 
 const isPage = (item) => 'text' in item;

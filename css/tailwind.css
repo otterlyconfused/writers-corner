@@ -61,6 +61,7 @@
     --band-ink: #000000;
     --folder: #906d5f;
     --folder-fill: 0.14;
+    --folder-edge: var(--folder);
     --hairline: 0;
     --lines: 1.6; /* line spacing, for writing */
     --letters: 0em;
