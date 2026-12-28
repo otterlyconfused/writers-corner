@@ -2,7 +2,7 @@
 // names are saved as they are left, and leaving the password opens the app. That tap does nothing else, except on a button.
 const TAP_MS = 500;
 const STILL = 10; // a finger is never perfectly still
-const FIELDS = 'textarea, [contenteditable], input:not([type="range"], [type="file"])';
+const FIELDS = 'textarea, [contenteditable], input:not([type="range"], [type="file"], [type="color"])';
 const BUTTONS = 'button, a, input, .photo';
 const ROWS = '[data-row], [data-swipe], .folder'; // not buttons here, or closing the keyboard would open a page
 const STAYS = '.words-menu, .quick, .photo-choices'; // these are for the words or photo that is being worked on

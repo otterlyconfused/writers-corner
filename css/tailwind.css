@@ -746,10 +746,35 @@
     box-shadow: 0 0 0 1px var(--color-line);
   }
 
-  &[aria-pressed="true"] > span {
+  &[aria-pressed="true"] > span,
+  &[data-on] > span {
     box-shadow:
       0 0 0 3px var(--color-surface),
       0 0 0 4.5px var(--color-ink);
+  }
+}
+
+/* Opens the phone's own color picker. The color that was picked is in the middle. */
+.any-color {
+  position: relative;
+  display: flex;
+  gap: 0.6rem;
+  width: fit-content;
+  margin: 0.25rem 0 0 -0.5rem;
+  padding-inline: calc(1.375rem - 13px) 0.75rem;
+
+  & > span {
+    background:
+      radial-gradient(circle, var(--picked, transparent) 56%, transparent 60%),
+      conic-gradient(#d98a84, #d9b27c, #cfcb86, #8fb98c, #83b5bd, #8a9bcb, #b18fc0, #d98a84);
+  }
+
+  & > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
   }
 }
 

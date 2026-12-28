@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- A lock: the browser refuses to load from or send to anywhere but the app's own address. If the script below changes, its sha256 must too. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D2wTU+vzh3hWa0c2IwbKwhdJ0MyWxVjB89vuhcddqSw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-16IehceFhHjPKvh9PsGLNe37D+7OK6/4xR223lKFrqU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Writer’s Corner</title>
   <meta name="description" content="A private, offline place to write.">
@@ -22,9 +22,9 @@
     // The chosen look (js/settings.js) and the lock (js/lock.js), before anything is drawn, so nothing flashes.
     try {
       if (localStorage.getItem('lock')) document.documentElement.classList.add('locked');
-      const { background } = JSON.parse(localStorage.getItem('settings')).app;
+      const { app, icon } = JSON.parse(localStorage.getItem('settings'));
       for (const link of document.querySelectorAll('[href*="beige.png"], [rel="manifest"]')) {
-        link.href = `icons/${background.toLowerCase().replaceAll(' ', '-')}.${link.rel === 'manifest' ? 'webmanifest' : 'png'}`;
+        link.href = `icons/${icon ?? app.background.toLowerCase().replaceAll(' ', '-')}.${link.rel === 'manifest' ? 'webmanifest' : 'png'}`;
       }
     } catch {}
     try {

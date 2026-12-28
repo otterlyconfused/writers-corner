@@ -76,6 +76,22 @@ const FONT_CATEGORIES = {
     'Shadows Into Light': '"Shadows Into Light", cursive',
     'Architects Daughter': '"Architects Daughter", cursive',
     'Gloria Hallelujah': '"Gloria Hallelujah", cursive',
+    Kalam: '"Kalam", cursive',
+    Handlee: '"Handlee", cursive',
+    'Bad Script': '"Bad Script", cursive',
+    Mansalva: '"Mansalva", cursive',
+    'Coming Soon': '"Coming Soon", cursive',
+    'Nothing You Could Do': '"Nothing You Could Do", cursive',
+    'Reenie Beanie': '"Reenie Beanie", cursive',
+    'Covered By Your Grace': '"Covered By Your Grace", cursive',
+    'Just Me Again Down Here': '"Just Me Again Down Here", cursive',
+    'Waiting for the Sunrise': '"Waiting for the Sunrise", cursive',
+    'Over the Rainbow': '"Over the Rainbow", cursive',
+    'La Belle Aurore': '"La Belle Aurore", cursive',
+    'Cedarville Cursive': '"Cedarville Cursive", cursive',
+    'Homemade Apple': '"Homemade Apple", cursive',
+    'Rock Salt': '"Rock Salt", cursive',
+    Zeyada: '"Zeyada", cursive',
   },
   Cursive: {
     'Dancing Script': '"Dancing Script", cursive',
@@ -102,8 +118,8 @@ const FONT_CATEGORIES = {
 };
 const FONTS = Object.assign({}, ...Object.values(FONT_CATEGORIES));
 // These come in one weight, or only regular and bold.
-const NO_MEDIUM = ['Optima', 'Patrick Hand', 'Indie Flower', 'Shadows Into Light', 'Architects Daughter', 'Gloria Hallelujah', 'Sacramento',
-  'Satisfy', 'Cookie', 'Marck Script', 'Parisienne', ...Object.keys(FONT_CATEGORIES.Calligraphy), ...Object.keys(FONT_CATEGORIES.Typewriter)];
+const NO_MEDIUM = ['Optima', ...Object.keys(FONT_CATEGORIES.Handwriting).filter((name) => name !== 'Caveat'), 'Sacramento', 'Satisfy',
+  'Cookie', 'Marck Script', 'Parisienne', ...Object.keys(FONT_CATEGORIES.Calligraphy), ...Object.keys(FONT_CATEGORIES.Typewriter)];
 const TEXTURES = ['Linen', 'Painted Wall', 'Off'];
 const THICKNESSES = { Light: 300, Medium: 500, Bold: 700 };
 const LINES = { Close: 1.3, Normal: 1.6, Roomy: 1.95 };
@@ -141,19 +157,52 @@ function lightness(hex) {
 
 // The line on a folder's tile is the background's own color: deeper, or lighter on the very dark ones.
 function bandFor(background) {
-  const { color, band } = BACKGROUNDS[background];
+  const { color, band } = backgroundOf(background);
   if (band) return band;
   const light = lightness(color);
   const change = light < 0.4 ? 0.2 : light < 0.55 ? -0.11 : -0.19;
   return `oklch(from ${color} ${(light + change).toFixed(3)} c h)`;
 }
 
+// Any other color can be picked too, for the background and the text. It is saved as it is, such as '#3a6ea5'. Everything that
+// goes with a background is then made from it.
+const isColor = (name) => /^#[0-9a-f]{6}$/.test(name);
+const mix = (a, b, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - part) + parseInt(b.slice(i, i + 2), 16) * part)
+  .toString(16).padStart(2, '0')).join('')}`;
+// How strong the light and dark threads are on grays from black to white, measured as in scripts/match-linen.py.
+const THREADS = [
+  [0, 0.067, 0.9], [5, 0.048, 0.9], [11, 0.043, 0.52], [18, 0.049, 0.361], [25, 0.055, 0.284], [32, 0.062, 0.236], [44, 0.078, 0.179],
+  [56, 0.102, 0.146], [68, 0.141, 0.124], [79, 0.218, 0.108], [90, 0.46, 0.096], [100, 0.6, 0.087],
+];
+function threadsFor(color) {
+  const light = Math.min(100, Math.max(0, 116 * Math.cbrt(luminance(color)) - 16));
+  const i = Math.max(1, THREADS.findIndex(([at]) => at >= light));
+  const [[from, ...low], [to, ...high]] = [THREADS[i - 1], THREADS[i]];
+  return low.map((value, j) => Number((value + (high[j] - value) * ((light - from) / (to - from))).toFixed(3)));
+}
+function backgroundOf(name) {
+  if (!isColor(name)) return BACKGROUNDS[name];
+  const light = lightness(name);
+  const linen = threadsFor(name);
+  const isDark = light < 0.4;
+  return {
+    color: name,
+    tag: contrast(name, INKS.White) > contrast(name, INKS.Black) ? INKS.White : INKS.Black, // only the ready-made ones have a tag color
+    linen,
+    paint: Number(Math.min(0.62, linen[1] * 1.5).toFixed(2)),
+    band: isDark ? mix(name, INKS.White, 0.24) : mix(name, INKS.Black, 0.3),
+    icon: isDark ? mix(name, INKS.White, 0.36) : mix(name, INKS.Black, 0.5),
+    isFilled: true,
+  };
+}
+const colorOf = (ink) => INKS[ink] ?? ink;
+
 // Every text color can be picked on every background. On other backgrounds than that one, it is only used if it can be read
 // there. Otherwise the text is black or white, whichever is easier to read.
 function inkFor({ ink, inkOn }, background) {
-  const { color, also = [] } = BACKGROUNDS[background];
+  const { color, also = [] } = backgroundOf(background);
   const isWanted = inkOn ? inkOn === background : also.includes(ink);
-  if (ink && (isWanted || contrast(INKS[ink], color) >= READABLE)) return ink;
+  if (ink && (isWanted || contrast(colorOf(ink), color) >= READABLE)) return ink;
   return contrast(INKS.White, color) > contrast(INKS.Black, color) ? 'White' : 'Black';
 }
 
@@ -161,7 +210,8 @@ function inkFor({ ink, inkOn }, background) {
 function known(saved) {
   const result = {};
   for (const [key, names] of Object.entries(CHOICES)) if (names.includes(saved?.[key])) result[key] = saved[key];
-  if (result.ink && saved.inkOn in BACKGROUNDS) result.inkOn = saved.inkOn;
+  for (const key of ['background', 'ink']) if (isColor(saved?.[key])) result[key] = saved[key];
+  if (result.ink && (saved.inkOn in BACKGROUNDS || isColor(saved.inkOn))) result.inkOn = saved.inkOn;
   if (Number.isInteger(saved?.size)) result.size = Math.min(SIZE.max, Math.max(SIZE.min, saved.size));
   return result;
 }
@@ -221,8 +271,8 @@ export function wordStyle(look, target) {
 
 function styleFor(target) {
   const settings = settingsFor(target);
-  const { color, tag, linen, paint, band, icon, isFilled, paper } = BACKGROUNDS[settings.background];
-  const ink = INKS[settings.ink];
+  const { color, tag, linen, paint, band, icon, isFilled, paper } = backgroundOf(settings.background);
+  const ink = colorOf(settings.ink);
   const isDark = luminance(color) < 0.18;
   // Light text on a very dark background needs more fading before it shows.
   const faded = luminance(ink) > luminance(color) && contrast(ink, color) >= 9 ? 55 : 62;
@@ -273,7 +323,7 @@ function storeLooks() {
 
 function store() {
   try {
-    localStorage.setItem('settings', JSON.stringify({ app, pages }));
+    localStorage.setItem('settings', JSON.stringify({ app, pages, icon: iconName() }));
     storeLooks();
     navigator.storage?.persist?.();
   } catch (error) {
@@ -281,9 +331,17 @@ function store() {
   }
 }
 
+// There is an icon for each background, and a picked color gets the closest one.
+const iconName = () => {
+  const { color } = backgroundOf(app.background);
+  const far = (other) => [1, 3, 5].reduce((sum, i) => sum + (parseInt(other.slice(i, i + 2), 16) - parseInt(color.slice(i, i + 2), 16)) ** 2, 0);
+  const name = isColor(app.background) ? Object.keys(BACKGROUNDS).sort((a, b) => far(BACKGROUNDS[a].color) - far(BACKGROUNDS[b].color))[0] : app.background;
+  return name.toLowerCase().replaceAll(' ', '-');
+};
+
 // The icon has the background of the app. iPhones take it when the app is added to the Home Screen, and never change it after.
 function showIcon() {
-  const name = `icons/${app.background.toLowerCase().replaceAll(' ', '-')}`;
+  const name = `icons/${iconName()}`;
   for (const link of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')) {
     const file = `${name}.${link.rel === 'manifest' ? 'webmanifest' : 'png'}`;
     if (link.getAttribute('href') !== file) link.setAttribute('href', file);
@@ -293,7 +351,7 @@ function showIcon() {
 // Puts on the look of a target. Home and Settings have the look of the app.
 export function wear(target) {
   document.documentElement.style.cssText = styleFor(target);
-  document.querySelector('meta[name="theme-color"]').content = BACKGROUNDS[settingsFor(target).background].color;
+  document.querySelector('meta[name="theme-color"]').content = backgroundOf(settingsFor(target).background).color;
   showIcon();
   const page = isRecord(target) ? target : undefined;
   if (page === openPage) return;
@@ -346,6 +404,15 @@ export function settingsList(target, { title, before = [], after = [], changed =
   const dots = (key, names, color) => el('div', { class: '-mx-2 grid grid-cols-[repeat(6,2.75rem)] justify-between gap-y-1' },
     ...names.map((name) => choice(key, name, 'dot', '', el('span', { style: `background: ${color(name)}` }))));
 
+  // Any other color, picked with the phone's own color picker. The field covers the dot and its words, so a tap goes right to it.
+  function anyColor(key) {
+    const dot = el('span', {});
+    const picker = el('input', { type: 'color', 'aria-label': 'Any Color', on: { input: () => choose(key, picker.value.toLowerCase()) } });
+    const box = el('div', { class: 'dot any-color' }, dot, 'Any Color', picker);
+    buttons.push({ key, picker, dot, box });
+    return box;
+  }
+
   const bubbles = (key, look = () => '', names = CHOICES[key]) => el('div', { class: 'flex flex-wrap gap-x-2 gap-y-3.5 py-1.5' },
     ...names.map((name) => choice(key, name, 'glass', look(name), name)));
 
@@ -366,10 +433,11 @@ export function settingsList(target, { title, before = [], after = [], changed =
   const SECTIONS = {
     Background: () => [
       dots('background', CHOICES.background.filter((name) => !BACKGROUNDS[name].paper), (name) => BACKGROUNDS[name].color),
+      anyColor('background'),
       el('div', { class: 'pt-3' }, bubbles('background', undefined, CHOICES.background.filter((name) => BACKGROUNDS[name].paper))),
     ],
     Texture: () => [bubbles('texture')],
-    'Text Color': () => [dots('ink', CHOICES.ink, (name) => INKS[name])],
+    'Text Color': () => [dots('ink', CHOICES.ink, (name) => INKS[name]), anyColor('ink')],
     Font: () => categories.flatMap(({ nodes }) => nodes),
     'Text Size': () => [sizeSlider()],
     Thickness: () => [bubbles('thickness', (name) => `font-weight: ${THICKNESSES[name]}`)],
@@ -403,9 +471,16 @@ export function settingsList(target, { title, before = [], after = [], changed =
     const settings = settingsFor(target());
     reset.hidden = !Object.keys(ownChoices(target())).length;
     reset.textContent = isRecord(target()) ? `Use ${title} Settings` : 'Use Main Settings';
-    for (const { key, name, button, slider } of buttons) {
+    for (const { key, name, button, slider, picker, dot, box } of buttons) {
       if (slider) {
         slider.value = settings.size;
+        continue;
+      }
+      if (picker) { // it starts at the color that is on
+        const color = key === 'ink' ? colorOf(settings.ink) : backgroundOf(settings.background).color;
+        if (picker.value !== color) picker.value = color;
+        box.toggleAttribute('data-on', isColor(settings[key]));
+        dot.style.setProperty('--picked', isColor(settings[key]) ? color : 'transparent');
         continue;
       }
       button.setAttribute('aria-pressed', String(settings[key] === name));
