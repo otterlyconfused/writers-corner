@@ -1,6 +1,6 @@
-// The font, size and thickness of some of the words on a page, in a drop-down in its Page Settings. What is chosen is for the
-// words that were selected, or, when none were, for what is typed next. Bold, italics, underline and one size smaller or bigger
-// are always at the top of the page, and work while typing. Select All is next to them.
+// The font, size and thickness of some of the words on a page, in a drop-down in its Page Settings. It is
+// only there when words were selected. Bold, italics, underline and one size smaller or bigger are always at the top of the
+// page, for the selected words or for what is typed next, and work while typing. Select All is next to them.
 import { dropDown, el } from './dom.js';
 import { settingsFor, WORDS, wordStyle } from './settings.js';
 
@@ -37,8 +37,7 @@ export function wordsMenu({ look, selected, choose, page, hold, selectAll }) {
     node.addEventListener('pointerdown', hold);
     node.addEventListener('mousedown', (event) => event.preventDefault()); // so the words stay selected, and the keyboard open
   }
-  const drop = dropDown('Next Words', element);
-  const [name] = drop.nodes[0].childNodes;
+  const drop = dropDown('Selected Words', element);
   drop.nodes[0].addEventListener('click', () => { // starts at the font they have
     const on = fonts.find((font) => font.getAttribute('aria-pressed') === 'true');
     if (on?.offsetWidth) on.parentElement.scrollLeft += on.getBoundingClientRect().left - 24;
@@ -49,8 +48,8 @@ export function wordsMenu({ look, selected, choose, page, hold, selectAll }) {
   function update() {
     const current = now();
     const words = selected().trim();
-    name.data = words ? 'Selected Words' : 'Next Words';
-    sample.hidden = !words;
+    drop.nodes[0].hidden = !words; // it is only there for words that are selected
+    if (!words) drop.open(false);
     sample.textContent = words.slice(0, 80);
     sample.style.cssText = wordStyle(look(), page());
     size.textContent = current.size;

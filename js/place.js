@@ -572,7 +572,6 @@ export function writingPlace(place, title) {
     heading.hidden = true;
     list.hidden = true;
     if (grid) grid.close();
-    for (const { nodes } of writing.settings) nodes[0].hidden = false;
     back.href = lastList;
     main.scrollTop = 0;
     topRow.classList.add('stays');
