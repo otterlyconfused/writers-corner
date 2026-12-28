@@ -172,6 +172,11 @@
    and everything in it is a plain text field. */
 @utility space {
   --indent: 1.5em each-line; /* every paragraph starts a little further in, as in a book */
+
+  &.again {
+    --indent: 1.501em each-line; /* looks the same, see indentAgain in js/writing.js */
+  }
+
   position: relative;
   flex: 1 0 auto;
   min-height: 60dvh;

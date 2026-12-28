@@ -173,6 +173,11 @@ export function writingSpace(page, isDated) {
     if (inputType) nextLook = {}; // typed
   });
 
+  // While someone types, Safari only draws the line again that changed, and forgets that it starts a paragraph, so its indent
+  // comes and goes. A change in the indent itself, too small to see, makes it draw them all. The words aren't touched.
+  const indentAgain = () => space.classList.toggle('again');
+  space.addEventListener('input', indentAgain); // after the text field's own listeners
+
   // Page Settings: hold as it is touched, and letGo as it opens. The keyboard closes, and the words are remembered.
   function hold() {
     seeSelection(); // Safari doesn't always say when the selection changes
